@@ -6,15 +6,15 @@
 
 **Ein kostenloser, quelloffener Cleaner für Windows, der dir alles zeigt, bevor er etwas ändert.**
 
-[![Release](https://img.shields.io/github/v/release/ventixderechte/vincents-besen?color=0B7683)](https://github.com/ventixderechte/vincents-besen/releases/latest)
-[![CI](https://github.com/ventixderechte/vincents-besen/actions/workflows/ci.yml/badge.svg)](https://github.com/ventixderechte/vincents-besen/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/ventixderechte/vincents-besen-Windows-Util-Tool?color=0B7683)](https://github.com/ventixderechte/vincents-besen-Windows-Util-Tool/releases/latest)
+[![CI](https://github.com/ventixderechte/vincents-besen-Windows-Util-Tool/actions/workflows/ci.yml/badge.svg)](https://github.com/ventixderechte/vincents-besen-Windows-Util-Tool/actions/workflows/ci.yml)
 ![Windows 11](https://img.shields.io/badge/Windows-11-1F62C4)
 ![Rust](https://img.shields.io/badge/Rust-B4501A)
 [![GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-6B42C8)](LICENSE)
 
-### [⬇ Setup herunterladen](https://github.com/ventixderechte/vincents-besen/releases/latest/download/Vincents-Besen-Setup.exe)
+### [⬇ Setup herunterladen](https://github.com/ventixderechte/vincents-besen-Windows-Util-Tool/releases/latest/download/Vincents-Besen-Setup.exe)
 
-[Alle Downloads und Quellcode](https://github.com/ventixderechte/vincents-besen/releases/latest) · [English version](README.md)
+[Alle Downloads und Quellcode](https://github.com/ventixderechte/vincents-besen-Windows-Util-Tool/releases/latest) · [English version](README.md)
 
 <img src="assets/screenshots/de/overview.png" alt="Übersicht mit allen Bereichen" width="820">
 
@@ -35,11 +35,11 @@ Vincents Besen räumt auf, findet Platzfresser, macht Windows ruhiger und zeigt,
 
 ## Installieren
 
-1. Lade [Vincents-Besen-Setup.exe](https://github.com/ventixderechte/vincents-besen/releases/latest/download/Vincents-Besen-Setup.exe) herunter.
+1. Lade [Vincents-Besen-Setup.exe](https://github.com/ventixderechte/vincents-besen-Windows-Util-Tool/releases/latest/download/Vincents-Besen-Setup.exe) herunter.
 2. Öffne die Datei und bestätige die Frage von Windows.
 3. Fertig. Du findest die App im Startmenü und deinstallierst sie wie jede andere.
 
-Das Setup baut GitHub aus dem Quellcode, den du hier siehst. Die Prüfsumme liegt im [Release](https://github.com/ventixderechte/vincents-besen/releases/latest) daneben.
+Das Setup baut GitHub aus dem Quellcode, den du hier siehst. Die Prüfsumme liegt im [Release](https://github.com/ventixderechte/vincents-besen-Windows-Util-Tool/releases/latest) daneben.
 
 ## Was sie kann
 

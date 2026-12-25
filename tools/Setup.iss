@@ -8,7 +8,7 @@ AppId={{FE3D7095-17FB-48BC-A5B8-F569865837FD}
 AppName=Vincents Besen
 AppVersion={#Version}
 AppPublisher=ventixderechte
-AppPublisherURL=https://github.com/ventixderechte/vincents-besen
+AppPublisherURL=https://github.com/ventixderechte/vincents-besen-Windows-Util-Tool
 VersionInfoVersion={#Version}
 ; The areas with administrator rights only work if no normal program can change the file.
 PrivilegesRequired=admin

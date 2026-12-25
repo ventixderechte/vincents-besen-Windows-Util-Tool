@@ -6,15 +6,15 @@
 
 **A free, open-source cleaner for Windows that shows you everything before it changes anything.**
 
-[![Release](https://img.shields.io/github/v/release/ventixderechte/vincents-besen?color=0B7683)](https://github.com/ventixderechte/vincents-besen/releases/latest)
-[![CI](https://github.com/ventixderechte/vincents-besen/actions/workflows/ci.yml/badge.svg)](https://github.com/ventixderechte/vincents-besen/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/ventixderechte/vincents-besen-Windows-Util-Tool?color=0B7683)](https://github.com/ventixderechte/vincents-besen-Windows-Util-Tool/releases/latest)
+[![CI](https://github.com/ventixderechte/vincents-besen-Windows-Util-Tool/actions/workflows/ci.yml/badge.svg)](https://github.com/ventixderechte/vincents-besen-Windows-Util-Tool/actions/workflows/ci.yml)
 ![Windows 11](https://img.shields.io/badge/Windows-11-1F62C4)
 ![Rust](https://img.shields.io/badge/Rust-B4501A)
 [![GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-6B42C8)](LICENSE)
 
-### [⬇ Download the setup](https://github.com/ventixderechte/vincents-besen/releases/latest/download/Vincents-Besen-Setup.exe)
+### [⬇ Download the setup](https://github.com/ventixderechte/vincents-besen-Windows-Util-Tool/releases/latest/download/Vincents-Besen-Setup.exe)
 
-[All downloads and source code](https://github.com/ventixderechte/vincents-besen/releases/latest) · [Deutsche Version](README.de.md)
+[All downloads and source code](https://github.com/ventixderechte/vincents-besen-Windows-Util-Tool/releases/latest) · [Deutsche Version](README.de.md)
 
 <img src="assets/screenshots/en/overview.png" alt="Overview with all areas" width="820">
 
@@ -33,11 +33,11 @@
 
 ## Install
 
-1. Download [Vincents-Besen-Setup.exe](https://github.com/ventixderechte/vincents-besen/releases/latest/download/Vincents-Besen-Setup.exe).
+1. Download [Vincents-Besen-Setup.exe](https://github.com/ventixderechte/vincents-besen-Windows-Util-Tool/releases/latest/download/Vincents-Besen-Setup.exe).
 2. Open it and confirm the question of Windows.
 3. Done. You find the app in the start menu, and uninstall it like any other app.
 
-The setup is built by GitHub from the source code you see here. Its checksum is next to it in the [release](https://github.com/ventixderechte/vincents-besen/releases/latest).
+The setup is built by GitHub from the source code you see here. Its checksum is next to it in the [release](https://github.com/ventixderechte/vincents-besen-Windows-Util-Tool/releases/latest).
 
 ## What it does
 
