@@ -1,0 +1,41 @@
+import { Theme } from "../theme.slint";
+import { AppState } from "../state.slint";
+import { Button, Option, Switch } from "../components/controls.slint";
+import { Card, InfoRow, PageFrame } from "../components/surfaces.slint";
+
+export component SettingsPage inherits PageFrame {
+    title: @tr("Settings");
+    subtitle: @tr("All data stays on this computer.");
+    notice: AppState.notice;
+    Card {
+        title: @tr("Language");
+        HorizontalLayout {
+            alignment: start;
+            spacing: Theme.space-m;
+            Option { text: @tr("Like Windows"); selected: AppState.language == 0; clicked => { AppState.set-language(0); } }
+            Option { text: "Deutsch"; selected: AppState.language == 1; clicked => { AppState.set-language(1); } }
+            Option { text: "English"; selected: AppState.language == 2; clicked => { AppState.set-language(2); } }
+        }
+        Text { text: @tr("Applies from the next start of the app."); color: Theme.text-muted; font-size: Theme.font-small; }
+    }
+    Card {
+        title: @tr("Log");
+        Switch {
+            label: @tr("Detailed log");
+            description: @tr("Helps with troubleshooting. The log may then contain full file paths and therefore personal information.");
+            checked: AppState.verbose-logging;
+            clicked => { AppState.set-verbose-logging(!AppState.verbose-logging); }
+        }
+        HorizontalLayout {
+            alignment: start;
+            Button { text: @tr("Open log folder"); clicked => { AppState.open-log-folder(); } }
+        }
+    }
+    Card {
+        title: @tr("About");
+        InfoRow { label: "Version"; value: AppState.app-version; }
+        InfoRow { label: @tr("License"); value: @tr("GNU GPL, version 3 or later"); }
+        InfoRow { label: @tr("User interface"); value: @tr("Slint, used under the GNU GPL version 3"); }
+        InfoRow { label: @tr("Data folder"); value: AppState.data-folder; }
+    }
+}

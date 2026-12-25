@@ -1,0 +1,41 @@
+[workspace]
+resolver = "3"
+members = ["crates/besen-core", "crates/besen-app"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "GPL-3.0-or-later"
+publish = false
+
+[workspace.dependencies]
+besen-core = { path = "crates/besen-core" }
+serde = { version = "1.0.230", features = ["derive"] }
+proptest = "1.12"
+serde_json = "1.0.157"
+slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software", "accessibility"] }
+slint-build = "=1.19.1"
+tempfile = "3.27"
+thiserror = "2.0.24"
+toml = "1.2.3"
+tracing = "0.1.45"
+tracing-appender = "0.2.6"
+tracing-subscriber = { version = "0.3.24", default-features = false, features = ["fmt", "std"] }
+windows = "0.101"
+windows-core = "0.101"
+windows-registry = "0.101"
+winresource = "0.1.34"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "deny"
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+
+[profile.release]
+lto = "thin"
+strip = true

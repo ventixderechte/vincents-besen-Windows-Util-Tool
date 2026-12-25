@@ -1,0 +1,19 @@
+/target/
+
+# Internal notes and AI working files, not part of the public project
+/CLAUDE.md
+/CLAUDE.local.md
+/AGENTS.md
+/.claude/
+/.mcp.json
+/docs/
+
+# Never publish
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+*.log
+*.bak

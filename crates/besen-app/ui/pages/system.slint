@@ -1,0 +1,37 @@
+import { Theme } from "../theme.slint";
+import { AppState, LoadState } from "../state.slint";
+import { Button } from "../components/controls.slint";
+import { Card, InfoRow, Meter, PageFrame } from "../components/surfaces.slint";
+import { DriveList } from "overview.slint";
+
+export component SystemPage inherits PageFrame {
+    title: @tr("System");
+    subtitle: @tr("Information about Windows and the hardware. This page only reads and changes nothing.");
+    Card {
+        title: "Computer";
+        if AppState.system-state == LoadState.loading: Text { text: @tr("Reading system data …"); color: Theme.text-muted; font-size: Theme.font-body; }
+        if AppState.system-state == LoadState.ready: VerticalLayout {
+            spacing: Theme.space-s;
+            InfoRow { label: "Windows"; value: AppState.system.windows; }
+            InfoRow { label: "Version"; value: AppState.system.version; }
+            InfoRow { label: @tr("Processor"); value: AppState.system.cpu; }
+            InfoRow { label: @tr("Graphics"); value: AppState.system.gpu; }
+            InfoRow { label: @tr("Memory"); value: AppState.system.memory; }
+            InfoRow { label: @tr("Of that used"); value: AppState.system.memory-usage; }
+            Meter { value: AppState.system.memory-used; label: @tr("Memory in use"); }
+            InfoRow { label: "Vincents Besen"; value: AppState.app-version; }
+        }
+    }
+    Card {
+        title: @tr("Drives");
+        DriveList { }
+    }
+    HorizontalLayout {
+        alignment: start;
+        Button {
+            text: @tr("Refresh");
+            enabled: AppState.system-state == LoadState.ready;
+            clicked => { AppState.refresh-system(); }
+        }
+    }
+}

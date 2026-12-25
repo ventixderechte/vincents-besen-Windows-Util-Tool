@@ -1,0 +1,142 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+
+export component Card {
+    in property <string> title;
+    Rectangle {
+        background: Theme.surface;
+        border-radius: Theme.radius-surface;
+        border-width: 1px;
+        border-color: Theme.border;
+    }
+    VerticalLayout {
+        padding: Theme.space-l;
+        spacing: Theme.space-m;
+        if root.title != "": Text {
+            text: root.title;
+            color: Theme.text;
+            font-size: Theme.font-section;
+            font-weight: 600;
+        }
+        @children
+    }
+}
+
+export component Meter {
+    in property <float> value; // 0.0 to 1.0
+    in property <string> label;
+    in property <bool> critical;
+    accessible-role: progress-indicator;
+    accessible-label: root.label;
+    accessible-value: round(root.value * 100) + " %";
+    height: 8px;
+    Rectangle {
+        background: Theme.surface-raised;
+        border-radius: self.height / 2;
+        clip: true;
+        Rectangle {
+            x: 0;
+            width: parent.width * clamp(root.value, 0, 1);
+            border-radius: self.height / 2;
+            background: root.critical ? Theme.warning : Theme.accent;
+        }
+    }
+}
+
+export component InfoRow {
+    in property <string> label;
+    in property <string> value;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.label + ": " + root.value;
+    HorizontalLayout {
+        spacing: Theme.space-l;
+        Text {
+            text: root.label;
+            width: 170px;
+            color: Theme.text-muted;
+            font-size: Theme.font-body;
+            accessible-role: none;
+        }
+        Text {
+            text: root.value;
+            color: Theme.text;
+            font-size: Theme.font-body;
+            // Paths have no spaces to break at.
+            wrap: root.value.character-count > 60 ? TextWrap.char-wrap : TextWrap.word-wrap;
+            horizontal-stretch: 1;
+            accessible-role: none;
+        }
+    }
+}
+
+export component Notice {
+    in property <string> text;
+    in property <color> tone: Theme.warning;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.text;
+    accessible-live-region: polite;
+    Rectangle {
+        background: Theme.surface;
+        border-radius: Theme.radius-control;
+        border-width: 1px;
+        border-color: root.tone;
+    }
+    HorizontalLayout {
+        padding: Theme.space-m;
+        Text {
+            text: root.text;
+            color: Theme.text;
+            font-size: Theme.font-body;
+            wrap: word-wrap;
+            accessible-role: none;
+        }
+    }
+}
+
+// Title, subtitle, optional notice and a scrollable content area.
+export component PageFrame {
+    in property <string> title;
+    in property <string> subtitle;
+    in property <string> notice;
+    callback escaped();
+    accessible-role: tab-panel;
+    accessible-label: root.title;
+    // Scrolls so that an element with this absolute position becomes visible.
+    public function reveal(top: length, height: length) {
+        if (top < view.absolute-position.y) {
+            root.scroll(view.absolute-position.y - top + Theme.space-l);
+        } else if (top + height > view.absolute-position.y + view.visible-height) {
+            root.scroll(view.absolute-position.y + view.visible-height - top - height - Theme.space-l);
+        }
+    }
+    function scroll(by: length) {
+        view.content-y = clamp(view.content-y + by, min(0px, view.visible-height - view.content-height), 0px);
+    }
+    // Receives keys that the focused control did not use.
+    FocusScope {
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        key-pressed(event) => {
+            if (event.text == Key.Escape) { root.escaped(); return accept; }
+            if (event.text == Key.DownArrow) { root.scroll(-60px); return accept; }
+            if (event.text == Key.UpArrow) { root.scroll(60px); return accept; }
+            if (event.text == Key.PageDown) { root.scroll(-view.visible-height); return accept; }
+            if (event.text == Key.PageUp) { root.scroll(view.visible-height); return accept; }
+            return reject;
+        }
+        view := ScrollView {
+            VerticalLayout {
+                padding: Theme.space-xxl;
+                spacing: Theme.space-xl;
+                alignment: start;
+                VerticalLayout {
+                    spacing: Theme.space-xs;
+                    Text { text: root.title; color: Theme.text; font-size: Theme.font-figure; font-weight: 600; }
+                    Text { text: root.subtitle; color: Theme.text-muted; font-size: Theme.font-body; wrap: word-wrap; }
+                }
+                if root.notice != "": Notice { text: root.notice; }
+                @children
+            }
+        }
+    }
+}

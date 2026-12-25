@@ -1,0 +1,302 @@
+import { ListView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { AppState, AreaRow, GroupRow, ItemRow, ScanState, ScanView } from "../state.slint";
+import { Button, CheckBox, CheckMark, Pressable } from "controls.slint";
+import { Card, Notice, PageFrame } from "surfaces.slint";
+
+component GroupBody inherits Pressable {
+    in property <GroupRow> group;
+    enabled: root.group.openable;
+    ring-outset: Theme.space-s;
+    accessible-role: button;
+    accessible-label: root.group.name + ", " + root.group.size;
+    accessible-description: root.group.note;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { root.clicked(); }
+    HorizontalLayout {
+        spacing: Theme.space-l;
+        VerticalLayout {
+            spacing: Theme.space-xs;
+            horizontal-stretch: 1;
+            Text { text: root.group.name; color: Theme.text; font-size: Theme.font-body; font-weight: 600; overflow: elide; accessible-role: none; }
+            Text { text: root.group.description; color: Theme.text-muted; font-size: Theme.font-small; wrap: word-wrap; accessible-role: none; }
+            Text { text: root.group.note; color: root.group.attention ? Theme.warning : Theme.text-muted; font-size: Theme.font-small; wrap: word-wrap; accessible-role: none; }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: Theme.space-xs;
+            Text { text: root.group.size; color: Theme.text; font-size: Theme.font-section; font-weight: 600; horizontal-alignment: right; accessible-role: none; }
+            if root.enabled: Text { text: @tr("Details"); color: root.hovered ? Theme.accent-hover : Theme.accent; font-size: Theme.font-small; horizontal-alignment: right; accessible-role: none; }
+        }
+    }
+}
+
+component GroupCard {
+    in property <GroupRow> group;
+    callback opened();
+    callback toggled();
+    callback focused();
+    Rectangle {
+        background: Theme.surface;
+        border-radius: Theme.radius-surface;
+        border-width: 1px;
+        border-color: Theme.border;
+    }
+    HorizontalLayout {
+        padding: Theme.space-l;
+        padding-left: Theme.space-s;
+        spacing: Theme.space-m;
+        VerticalLayout {
+            alignment: center;
+            width: 34px;
+            if root.group.selectable: CheckBox {
+                label: @tr("Select {}", root.group.name);
+                checked: root.group.checked;
+                partial: root.group.partial;
+                clicked => { root.toggled(); }
+                focused => { root.focused(); }
+            }
+        }
+        GroupBody {
+            group: root.group;
+            horizontal-stretch: 1;
+            clicked => { root.opened(); }
+            focused => { root.focused(); }
+        }
+    }
+}
+
+component ItemLine inherits Pressable {
+    in property <ItemRow> item;
+    in property <bool> selectable;
+    // Set while the arrow keys are on this row.
+    in property <bool> wants-focus;
+    height: 52px;
+    ring-always: root.wants-focus;
+    accessible-role: checkbox;
+    accessible-label: root.item.name + ", " + root.item.size + ", " + root.item.detail;
+    accessible-checkable: root.selectable;
+    accessible-checked: root.item.checked;
+    accessible-action-default => { root.clicked(); }
+    init => { if (root.wants-focus) { root.focus(); } }
+    changed wants-focus => { if (root.wants-focus) { root.focus(); } }
+    HorizontalLayout {
+        padding-left: Theme.space-l;
+        padding-right: Theme.space-xl;
+        spacing: Theme.space-l;
+        if root.selectable: VerticalLayout {
+            alignment: center;
+            CheckMark { checked: root.item.checked; }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+            Text { text: root.item.name; color: Theme.text; font-size: Theme.font-body; overflow: elide; accessible-role: none; }
+            Text { text: root.item.detail; color: root.item.personal ? Theme.warning : Theme.text-muted; font-size: Theme.font-small; overflow: elide; accessible-role: none; }
+        }
+        Text { text: root.item.size; color: Theme.text; font-size: Theme.font-body; vertical-alignment: center; accessible-role: none; }
+    }
+}
+
+component GroupDetails {
+    in property <GroupRow> group;
+    callback back();
+    callback toggle(int);
+    property <length> row-height: 52px;
+    property <int> current: 0;
+    property <bool> by-keyboard;
+    accessible-role: tab-panel;
+    accessible-label: root.group.name;
+    init => { back-button.focus(); }
+
+    function move(by: int) {
+        // The first key only enters the list.
+        root.current = clamp(root.by-keyboard ? root.current + by : root.current, 0, max(0, root.group.items.length - 1));
+        root.by-keyboard = true;
+        if (root.current * root.row-height < -list.content-y) {
+            list.content-y = -root.current * root.row-height;
+        } else if ((root.current + 1) * root.row-height > list.visible-height - list.content-y) {
+            list.content-y = list.visible-height - (root.current + 1) * root.row-height;
+        }
+    }
+
+    FocusScope {
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        key-pressed(event) => {
+            if (event.text == Key.Escape) { root.back(); return accept; }
+            if (event.text == Key.DownArrow) { root.move(1); return accept; }
+            if (event.text == Key.UpArrow) { root.move(-1); return accept; }
+            if (event.text == Key.PageDown) { root.move(floor(list.visible-height / root.row-height)); return accept; }
+            if (event.text == Key.PageUp) { root.move(-floor(list.visible-height / root.row-height)); return accept; }
+            return reject;
+        }
+        VerticalLayout {
+            padding: Theme.space-xxl;
+            spacing: Theme.space-l;
+            HorizontalLayout {
+                alignment: start;
+                back-button := Button { text: @tr("Back"); clicked => { root.back(); } }
+            }
+            HorizontalLayout {
+                spacing: Theme.space-l;
+                Text { text: root.group.name; color: Theme.text; font-size: Theme.font-title; font-weight: 600; overflow: elide; horizontal-stretch: 1; }
+                Text { text: root.group.size; color: Theme.text; font-size: Theme.font-title; font-weight: 600; }
+            }
+            Text { text: root.group.effect; color: Theme.text-muted; font-size: Theme.font-body; wrap: word-wrap; }
+            if root.group.skipped != "": Text { text: root.group.skipped; color: Theme.text-muted; font-size: Theme.font-small; wrap: word-wrap; }
+            Rectangle {
+                vertical-stretch: 1;
+                background: Theme.surface;
+                border-radius: Theme.radius-surface;
+                border-width: 1px;
+                border-color: Theme.border;
+                clip: true;
+                list := ListView {
+                    accessible-role: AccessibleRole.list;
+                    accessible-label: @tr("Entries found");
+                    accessible-item-count: root.group.items.length;
+                    for item[i] in root.group.items: ItemLine {
+                        item: item;
+                        selectable: root.group.selectable;
+                        tab-stop: i == root.current;
+                        wants-focus: root.by-keyboard && i == root.current;
+                        clicked => {
+                            if (root.group.selectable) { root.toggle(i); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component AreaList {
+    in property <[AreaRow]> areas;
+    VerticalLayout {
+        spacing: Theme.space-l;
+        for area in root.areas: VerticalLayout {
+            spacing: Theme.space-xs;
+            HorizontalLayout {
+                spacing: Theme.space-l;
+                Text { text: area.name; color: Theme.text; font-size: Theme.font-body; font-weight: 600; overflow: elide; horizontal-stretch: 1; }
+                Text { text: area.amount; color: Theme.text; font-size: Theme.font-body; }
+            }
+            if area.note != "": Text { text: area.note; color: Theme.text-muted; font-size: Theme.font-small; wrap: word-wrap; }
+        }
+    }
+}
+
+component Confirmation inherits PageFrame {
+    notice: AppState.notice;
+    in property <ScanView> view;
+    callback cancelled();
+    callback confirmed();
+    title: @tr("Delete permanently?");
+    subtitle: root.view.question;
+    escaped => { root.cancelled(); }
+    init => { cancel-button.focus(); }
+    Card {
+        AreaList { areas: root.view.areas; }
+    }
+    Notice {
+        text: @tr("The files do not go to the recycle bin. Vincents Besen cannot restore them.");
+    }
+    HorizontalLayout {
+        alignment: start;
+        spacing: Theme.space-m;
+        cancel-button := Button { text: @tr("Cancel"); clicked => { root.cancelled(); } }
+        Button { text: @tr("Delete permanently"); danger: true; clicked => { root.confirmed(); } }
+    }
+}
+
+// Search, preview, selection, confirmation and report.
+export component ScanPage {
+    in property <string> title;
+    in property <string> subtitle;
+    in property <string> intro;
+    in property <string> notice;
+    in property <ScanView> view;
+    callback search-clicked();
+    callback admin-clicked();
+    callback cancel-clicked();
+    callback toggle-group(int);
+    callback toggle-item(int, int);
+    callback request-clean();
+    callback cancel-clean();
+    callback confirm-clean();
+    property <int> opened: -1;
+    property <bool> confirming: root.view.state == ScanState.confirming;
+    property <bool> details: root.view.state == ScanState.done && root.opened >= 0 && root.opened < root.view.groups.length;
+    property <bool> busy: root.view.state == ScanState.searching || root.view.state == ScanState.cleaning;
+
+    if root.confirming: Confirmation {
+        width: 100%;
+        height: 100%;
+        view: root.view;
+        cancelled => { root.cancel-clean(); }
+        confirmed => { root.confirm-clean(); }
+    }
+    if root.details: GroupDetails {
+        width: 100%;
+        height: 100%;
+        group: root.view.groups[root.opened];
+        back => { root.opened = -1; }
+        toggle(i) => { root.toggle-item(root.opened, i); }
+    }
+    if !root.confirming && !root.details: frame := PageFrame {
+        width: 100%;
+        height: 100%;
+        title: root.title;
+        subtitle: root.subtitle;
+        notice: root.notice;
+        Card {
+            if root.view.state == ScanState.idle: Text { text: root.intro; color: Theme.text-muted; font-size: Theme.font-body; wrap: word-wrap; }
+            if root.busy: Text { text: root.view.progress; color: Theme.text; font-size: Theme.font-body; }
+            if root.view.state == ScanState.failed: Notice { text: @tr("That did not work. See the log for details. You can search again."); tone: Theme.danger; }
+            if root.view.state == ScanState.done || root.view.state == ScanState.cleaned: VerticalLayout {
+                spacing: Theme.space-xs;
+                Text { text: root.view.total; color: Theme.text; font-size: Theme.font-figure; font-weight: 600; accessible-live-region: polite; }
+                Text { text: root.view.summary; color: Theme.text-muted; font-size: Theme.font-body; wrap: word-wrap; }
+            }
+            HorizontalLayout {
+                alignment: start;
+                spacing: Theme.space-m;
+                if root.busy: Button { text: @tr("Cancel"); clicked => { root.cancel-clicked(); } }
+                if root.view.state == ScanState.done && root.view.groups.length > 0: Button {
+                    text: @tr("Delete selection …");
+                    primary: true;
+                    enabled: root.view.any-selected;
+                    clicked => { root.request-clean(); }
+                }
+                if !root.busy: Button {
+                    text: root.view.state == ScanState.idle ? @tr("Search") : @tr("Search again");
+                    primary: root.view.state == ScanState.idle;
+                    clicked => { root.opened = -1; root.search-clicked(); }
+                }
+                if root.view.state == ScanState.done: Text { text: root.view.selected; color: Theme.text-muted; font-size: Theme.font-body; vertical-alignment: center; }
+            }
+        }
+        if root.view.state == ScanState.cleaned && root.view.areas.length > 0: Card {
+            AreaList { areas: root.view.areas; }
+        }
+        if root.view.state == ScanState.done && root.view.admin-hint != "": Card {
+            Text { text: root.view.admin-hint; color: Theme.text-muted; font-size: Theme.font-body; wrap: word-wrap; }
+            if root.view.admin-available: HorizontalLayout {
+                alignment: start;
+                Button { text: @tr("Search with administrator rights"); clicked => { root.opened = -1; root.admin-clicked(); } }
+            }
+        }
+        if root.view.state == ScanState.done: VerticalLayout {
+            spacing: Theme.space-s;
+            for group[i] in root.view.groups: card := GroupCard {
+                group: group;
+                opened => { root.opened = i; }
+                toggled => { root.toggle-group(i); }
+                focused => { frame.reveal(card.absolute-position.y, card.height); }
+            }
+            if root.view.missing != "": Text { text: root.view.missing; color: Theme.text-muted; font-size: Theme.font-small; wrap: word-wrap; }
+        }
+    }
+}

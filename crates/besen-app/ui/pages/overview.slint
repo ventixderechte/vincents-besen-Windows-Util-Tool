@@ -1,0 +1,53 @@
+import { Theme } from "../theme.slint";
+import { AppState, LoadState, DriveRow } from "../state.slint";
+import { Card, Meter, PageFrame } from "../components/surfaces.slint";
+
+export component DriveList {
+    VerticalLayout {
+        spacing: Theme.space-l;
+        if AppState.system-state == LoadState.loading: Text {
+            text: @tr("Reading drives …");
+            color: Theme.text-muted;
+            font-size: Theme.font-body;
+        }
+        if AppState.system-state == LoadState.ready && AppState.drives.length == 0: Text {
+            text: @tr("No local drive could be read. See the log for details.");
+            color: Theme.text-muted;
+            font-size: Theme.font-body;
+            wrap: word-wrap;
+        }
+        for drive in AppState.drives: VerticalLayout {
+            spacing: Theme.space-s;
+            HorizontalLayout {
+                spacing: Theme.space-m;
+                Text { text: drive.name; color: Theme.text; font-size: Theme.font-body; font-weight: 600; overflow: elide; horizontal-stretch: 1; }
+                Text { text: @tr("{} free", drive.free); color: drive.low ? Theme.warning : Theme.text; font-size: Theme.font-body; font-weight: 600; }
+            }
+            Meter { value: drive.used; critical: drive.low; label: @tr("Used on {}", drive.name); }
+            Text {
+                text: (drive.low ? @tr("Low on space. ") : "") + drive.summary;
+                color: Theme.text-muted;
+                font-size: Theme.font-small;
+            }
+        }
+    }
+}
+
+export component OverviewPage inherits PageFrame {
+    title: @tr("Overview");
+    subtitle: @tr("Disk space on this computer");
+    notice: AppState.notice;
+    Card {
+        title: @tr("Drives");
+        DriveList { }
+    }
+    Card {
+        title: @tr("Last cleanup");
+        Text {
+            text: AppState.last-cleanup;
+            color: Theme.text-muted;
+            font-size: Theme.font-body;
+            wrap: word-wrap;
+        }
+    }
+}

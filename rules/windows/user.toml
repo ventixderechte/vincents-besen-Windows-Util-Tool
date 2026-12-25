@@ -1,0 +1,81 @@
+# Rules for the current user.
+schema_version = 1
+
+[[rule]]
+id = "windows.user-temp"
+version = 1
+category = "temp"
+scope = "user"
+name = { de = "Temporäre Dateien", en = "Temporary files" }
+description = { de = "Dateien, die Programme zwischengespeichert und nicht aufgeräumt haben.", en = "Files that programs stored temporarily and did not clean up." }
+effect = { de = "Berücksichtigt wird nur, was seit mindestens 2 Tagen unverändert ist.", en = "Only includes what has not changed for at least 2 days." }
+risk = "low"
+enabled_by_default = true
+target = { kind = "files", base = "LocalAppData", paths = ["Temp"], include = ["*"], unit = "top_level_entry" }
+conditions = { min_age_days = 2 }
+evidence = { status = "official", sources = ["https://learn.microsoft.com/en-us/windows/deployment/usmt/usmt-recognized-environment-variables"], verified_on = 2026-12-25, verified_builds = [26300] }
+
+[[rule]]
+id = "windows.recycle-bin"
+version = 1
+category = "recycle_bin"
+scope = "user"
+name = { de = "Papierkorb", en = "Recycle bin" }
+description = { de = "Gelöschte Dateien aller Laufwerke.", en = "Deleted files of all drives." }
+effect = { de = "Danach lassen sich diese Dateien nicht mehr wiederherstellen.", en = "These files cannot be restored afterwards." }
+risk = "medium"
+enabled_by_default = false
+target = { kind = "native", action = "recycle_bin" }
+evidence = { status = "official", sources = ["https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shqueryrecyclebinw"], verified_on = 2026-12-25, verified_builds = [26300] }
+
+[[rule]]
+id = "windows.crash-dumps"
+version = 1
+category = "diagnostics"
+scope = "user"
+name = { de = "Absturzabbilder", en = "Crash dumps" }
+description = { de = "Speicherabbilder abgestürzter Programme.", en = "Memory dumps of crashed programs." }
+effect = { de = "Sie fehlen dann, falls ein Hersteller sie zur Fehlersuche braucht.", en = "They will be missing if a vendor needs them for troubleshooting." }
+risk = "medium"
+enabled_by_default = false
+target = { kind = "files", base = "LocalAppData", paths = ["CrashDumps"], include = ["*.dmp"], unit = "file" }
+evidence = { status = "official", sources = ["https://learn.microsoft.com/en-us/windows/win32/wer/collecting-user-mode-dumps"], verified_on = 2026-12-25, verified_builds = [26300] }
+
+[[rule]]
+id = "windows.d3d-shader-cache"
+version = 1
+category = "cache"
+scope = "user"
+name = { de = "DirectX-Shadercache", en = "DirectX shader cache" }
+description = { de = "Vorberechnete Grafikdaten von Spielen und Programmen.", en = "Precomputed graphics data of games and programs." }
+effect = { de = "Wird neu angelegt. Spiele können beim nächsten Start kurz länger laden.", en = "Will be created again. Games may take a little longer to load at the next start." }
+risk = "low"
+enabled_by_default = false
+target = { kind = "files", base = "LocalAppData", paths = ["D3DSCache"], include = ["*"], unit = "top_level_entry" }
+evidence = { status = "observed", sources = ["own observation"], verified_on = 2026-12-25, verified_builds = [26300] }
+
+[[rule]]
+id = "nvidia.shader-cache"
+version = 1
+category = "cache"
+scope = "user"
+name = { de = "NVIDIA-Shadercache", en = "NVIDIA shader cache" }
+description = { de = "Vorberechnete Grafikdaten des NVIDIA-Treibers.", en = "Precomputed graphics data of the NVIDIA driver." }
+effect = { de = "Wird neu angelegt. Spiele können beim nächsten Start kurz länger laden.", en = "Will be created again. Games may take a little longer to load at the next start." }
+risk = "low"
+enabled_by_default = false
+target = { kind = "files", base = "LocalAppData", paths = ['NVIDIA\DXCache', 'NVIDIA\GLCache'], include = ["*"], unit = "top_level_entry" }
+evidence = { status = "observed", sources = ["own observation"], verified_on = 2026-12-25, verified_builds = [26300] }
+
+[[rule]]
+id = "windows.thumbnail-cache"
+version = 1
+category = "cache"
+scope = "user"
+name = { de = "Vorschaubilder und Symbole", en = "Thumbnails and icons" }
+description = { de = "Kleine Bilder, die der Explorer für Fotos, Videos und Programme speichert.", en = "Small images that Explorer stores for photos, videos and programs." }
+effect = { de = "Windows legt sie bei Bedarf neu an. Ordner mit vielen Bildern laden einmalig langsamer. Deine Bilder und Videos bleiben unberührt.", en = "Windows creates them again when needed. Folders with many pictures load more slowly once. Your pictures and videos are not touched." }
+risk = "low"
+enabled_by_default = false
+target = { kind = "native", action = "thumbnail_cache" }
+evidence = { status = "official", sources = ["https://learn.microsoft.com/en-us/windows/win32/api/emptyvc/nn-emptyvc-iemptyvolumecache"], verified_on = 2026-12-25, verified_builds = [26300] }

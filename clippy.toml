@@ -1,0 +1,8 @@
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+disallowed-methods = [
+    { path = "std::fs::remove_file", reason = "deletion goes through besen_core::fsops only" },
+    { path = "std::fs::remove_dir", reason = "deletion goes through besen_core::fsops only" },
+    { path = "std::fs::remove_dir_all", reason = "deletion goes through besen_core::fsops only" },
+]

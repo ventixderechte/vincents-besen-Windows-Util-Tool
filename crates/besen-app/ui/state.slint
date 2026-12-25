@@ -1,0 +1,287 @@
+export enum Page { overview, junk, browser, disk, duplicates, applications, startup, privacy, system, settings }
+export enum LoadState { loading, ready }
+export enum DiskState { idle, searching, done, failed }
+export enum DuplicateState { idle, searching, done, confirming, removing, finished, failed }
+export enum PrivacyState { idle, confirming, working }
+export enum ScanState { idle, searching, done, confirming, cleaning, cleaned, failed }
+
+export struct DriveRow {
+    // Such as `C:\`. Identifies the drive.
+    root: string,
+    name: string,
+    free: string,
+    summary: string,
+    used: float,
+    low: bool,
+}
+
+export struct SystemRows {
+    windows: string,
+    version: string,
+    cpu: string,
+    gpu: string,
+    memory: string,
+    memory-usage: string,
+    memory-used: float,
+}
+
+// One file or folder that would only be cleaned as a whole.
+export struct ItemRow {
+    name: string,
+    detail: string,
+    size: string,
+    personal: bool,
+    checked: bool,
+}
+
+export struct GroupRow {
+    name: string,
+    description: string,
+    effect: string,
+    size: string,
+    note: string,
+    attention: bool,
+    skipped: string,
+    openable: bool,
+    // All, or at least one, of the items are selected.
+    selectable: bool,
+    checked: bool,
+    partial: bool,
+    items: [ItemRow],
+}
+
+// One line of the confirmation or of the report.
+export struct AreaRow {
+    name: string,
+    amount: string,
+    note: string,
+}
+
+export struct ScanView {
+    state: ScanState,
+    progress: string,
+    total: string,
+    summary: string,
+    missing: string,
+    groups: [GroupRow],
+    selected: string,
+    any-selected: bool,
+    areas: [AreaRow],
+    // What the confirmation is about.
+    question: string,
+    // Areas that need administrator rights. Empty if there are none left to search.
+    admin-hint: string,
+    admin-available: bool,
+}
+
+// One line of the disk analysis: a folder, a file or a sum of several.
+export struct DiskRow {
+    name: string,
+    detail: string,
+    size: string,
+    share: float,
+    folder: bool,
+    // What a click does. Empty if nothing.
+    action: string,
+}
+
+// One rectangle of the treemap. Position and size are shares of the whole area.
+export struct DiskTile {
+    x: float,
+    y: float,
+    width: float,
+    height: float,
+    name: string,
+    size: string,
+    folder: bool,
+    // The row with the same content.
+    row: int,
+}
+
+export struct DiskView {
+    state: DiskState,
+    progress: string,
+    // The drive that is shown or was asked for last.
+    drive: string,
+    path: string,
+    total: string,
+    summary: string,
+    // Lists the largest files of the drive instead of a folder.
+    largest: bool,
+    nested: bool,
+    rows: [DiskRow],
+    tiles: [DiskTile],
+}
+
+// A folder that is searched for duplicates.
+export struct FolderRow {
+    name: string,
+    path: string,
+    checked: bool,
+}
+
+// One line of the found duplicates: the heading of a group or one of its files.
+export struct DuplicateRow {
+    heading: bool,
+    name: string,
+    detail: string,
+    checked: bool,
+}
+
+export struct DuplicateView {
+    state: DuplicateState,
+    progress: string,
+    total: string,
+    summary: string,
+    rows: [DuplicateRow],
+    selected: string,
+    any-selected: bool,
+    // Why the last click had no effect.
+    hint: string,
+    // What the confirmation is about, and the affected files.
+    question: string,
+    files: [AreaRow],
+}
+
+export struct PrivacyView {
+    state: PrivacyState,
+    // The user came back from the confirmation, so the focus belongs on the button.
+    returned: bool,
+    // Length of the list of recently used files.
+    recent: string,
+    // What came out of clearing it.
+    result: string,
+}
+
+// One program that starts with Windows.
+export struct StartupRow {
+    name: string,
+    state: string,
+    on: bool,
+    origin: string,
+    publisher: string,
+    // The user should take a closer look.
+    suspicious: bool,
+    program: string,
+    can-show: bool,
+}
+
+export struct StartupView {
+    state: LoadState,
+    summary: string,
+    // What could not be read.
+    problem: string,
+    windows-tasks: string,
+    rows: [StartupRow],
+}
+
+// A folder that a removed program may have left behind.
+export struct LeftoverRow {
+    name: string,
+    detail: string,
+    path: string,
+    size: string,
+}
+
+export struct LeftoverView {
+    state: LoadState,
+    summary: string,
+    problem: string,
+    rows: [LeftoverRow],
+}
+
+export global AppState {
+    in-out property <Page> page: Page.overview;
+
+    in property <string> app-version;
+    in property <string> notice;
+    in property <string> last-cleanup;
+    // The window closes as soon as the running cleanup reaches a safe point.
+    in-out property <bool> closing;
+
+    in property <LoadState> system-state: LoadState.loading;
+    in property <SystemRows> system;
+    in property <[DriveRow]> drives;
+    callback refresh-system();
+
+    in property <ScanView> junk;
+    in property <ScanView> browsers;
+    callback start-scan(Page);
+    callback cancel-scan(Page);
+    // Searches the areas that need administrator rights. Windows asks the user first.
+    callback start-admin-scan();
+    // Internal: raised by Rust after a search.
+    callback selection-changed(Page);
+    callback toggle-group(Page, int);
+    callback toggle-item(Page, int, int);
+    // Shows the confirmation. Only confirm-clean deletes anything.
+    callback request-clean(Page);
+    callback cancel-clean(Page);
+    callback confirm-clean(Page);
+    // Raised by a timer that only runs during a search or cleanup.
+    callback poll-scan();
+
+    in property <DiskView> disk;
+    callback analyze-disk(/* root */ string);
+    callback cancel-disk();
+    callback poll-disk();
+    // Back to the choice of drives.
+    callback close-disk();
+    // Enters a folder, or shows a file in Explorer.
+    callback open-disk-row(int);
+    callback leave-disk-folder();
+    callback show-largest-files(bool);
+    callback show-disk-folder();
+    // Internal: raised by Rust after an analysis.
+    callback disk-finished();
+
+    in property <DuplicateView> duplicates;
+    in property <[FolderRow]> duplicate-folders;
+    // At least one folder is chosen.
+    in property <bool> duplicate-folders-chosen;
+    // Loads the folders once.
+    callback prepare-duplicates();
+    callback toggle-duplicate-folder(int);
+    callback add-duplicate-folder();
+    callback find-duplicates();
+    callback cancel-duplicates();
+    callback poll-duplicates();
+    // Back to the choice of folders.
+    callback close-duplicates();
+    callback toggle-duplicate(int);
+    callback show-duplicate(int);
+    // The file that is `by` rows away, skipping headings.
+    callback move-duplicate(/* from */ int, /* by */ int) -> int;
+    // Shows the confirmation. Only confirm-duplicates moves anything.
+    callback request-duplicates();
+    callback back-to-duplicates();
+    callback confirm-duplicates();
+
+    in property <PrivacyView> privacy;
+    // Counts the entries.
+    callback prepare-privacy();
+    // Shows the confirmation. Only confirm-privacy clears anything.
+    callback request-privacy();
+    callback back-to-privacy();
+    callback confirm-privacy();
+
+    in property <StartupView> startup: { state: LoadState.ready };
+    callback load-startup();
+    callback show-startup(int);
+    callback open-startup-settings();
+
+    in property <LeftoverView> leftovers: { state: LoadState.ready };
+    callback find-leftovers();
+    callback show-leftover(int);
+
+    // 0: like Windows, 1: German, 2: English.
+    in property <int> language;
+    callback set-language(int);
+
+    in property <bool> verbose-logging;
+    in property <string> data-folder;
+    callback set-verbose-logging(bool);
+    callback open-log-folder();
+    // Internal: raised by Rust after the setting has been saved.
+    callback logging-changed(bool);
+}

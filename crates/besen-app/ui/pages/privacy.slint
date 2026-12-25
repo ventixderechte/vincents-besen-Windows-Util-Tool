@@ -1,0 +1,55 @@
+import { Theme } from "../theme.slint";
+import { AppState, PrivacyState } from "../state.slint";
+import { Button } from "../components/controls.slint";
+import { Card, Notice, PageFrame } from "../components/surfaces.slint";
+
+component RecentCard inherits Card {
+    title: @tr("Recent items");
+    property <bool> idle: AppState.privacy.state == PrivacyState.idle;
+    function take-focus() {
+        if (root.idle && AppState.privacy.returned) { button.focus(); }
+    }
+    init => { root.take-focus(); }
+    changed idle => { root.take-focus(); }
+    Text { text: @tr("Recently opened files and folders that Windows remembers and offers in Explorer."); color: Theme.text-muted; font-size: Theme.font-body; wrap: word-wrap; }
+    if AppState.privacy.recent != "": Text { text: AppState.privacy.recent; color: Theme.text; font-size: Theme.font-body; }
+    if AppState.privacy.state == PrivacyState.working: Text { text: @tr("Windows is clearing the list …"); color: Theme.text; font-size: Theme.font-body; }
+    if AppState.privacy.result != "": Text { text: AppState.privacy.result; color: Theme.text; font-size: Theme.font-body; font-weight: 600; wrap: word-wrap; accessible-live-region: polite; }
+    HorizontalLayout {
+        alignment: start;
+        button := Button {
+            text: @tr("Clear …");
+            accessible-label: @tr("Clear recent items");
+            enabled: root.idle;
+            clicked => { AppState.request-privacy(); }
+        }
+    }
+    Text { text: @tr("Not cleared are pinned entries, the lists of single programs shown by a right click in the taskbar, and lists that programs keep themselves."); color: Theme.text-muted; font-size: Theme.font-small; wrap: word-wrap; }
+}
+
+component Confirmation inherits PageFrame {
+    title: @tr("Clear recent items?");
+    subtitle: (AppState.privacy.recent == "" ? "" : AppState.privacy.recent + ". ") + @tr("Your files and folders themselves stay unchanged.");
+    escaped => { AppState.back-to-privacy(); }
+    init => { cancel-button.focus(); }
+    Notice { text: @tr("This cannot be undone. You will no longer find recently opened files through this list, only in their folder."); }
+    HorizontalLayout {
+        alignment: start;
+        spacing: Theme.space-m;
+        cancel-button := Button { text: @tr("Cancel"); clicked => { AppState.back-to-privacy(); } }
+        Button { text: @tr("Clear"); danger: true; clicked => { AppState.confirm-privacy(); } }
+    }
+}
+
+export component PrivacyPage {
+    init => { AppState.prepare-privacy(); }
+    if AppState.privacy.state == PrivacyState.confirming: Confirmation { width: 100%; height: 100%; }
+    if AppState.privacy.state != PrivacyState.confirming: PageFrame {
+        width: 100%;
+        height: 100%;
+        title: @tr("Privacy");
+        subtitle: @tr("Clears what Windows records about recently opened files. This hardly frees any space.");
+        notice: AppState.notice;
+        RecentCard { }
+    }
+}

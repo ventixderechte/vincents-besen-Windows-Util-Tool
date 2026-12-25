@@ -1,0 +1,35 @@
+// The only place for colors, spacing, radii and font sizes.
+export global Theme {
+    out property <color> background: #15181B;
+    out property <color> surface: #1D2125;
+    out property <color> surface-raised: #262B30;
+    out property <color> border: #343A40;
+    out property <color> text: #E8EBED;
+    out property <color> text-muted: #A3ACB3;
+    out property <color> accent: #2BB8C4;
+    out property <color> accent-hover: #46CBD6;
+    out property <color> on-accent: #0E1416;
+    out property <color> warning: #E0A93B;
+    out property <color> danger: #EE7A72;
+    // Areas of the treemap, readable with `text`.
+    out property <color> tile-folder: #1F5C64;
+    out property <color> tile-file: #3E474E;
+
+    out property <length> space-xs: 4px;
+    out property <length> space-s: 8px;
+    out property <length> space-m: 12px;
+    out property <length> space-l: 16px;
+    out property <length> space-xl: 24px;
+    out property <length> space-xxl: 32px;
+
+    out property <length> radius-control: 4px;
+    out property <length> radius-surface: 8px;
+
+    out property <length> font-small: 12px;
+    out property <length> font-body: 14px;
+    out property <length> font-section: 16px;
+    out property <length> font-title: 20px;
+    out property <length> font-figure: 28px;
+
+    out property <duration> motion: 140ms;
+}

@@ -1,0 +1,226 @@
+import { Theme } from "../theme.slint";
+
+// Shared behavior of everything clickable: mouse, Enter, Space and a ring for keyboard focus only.
+export component Pressable {
+    in property <bool> enabled: true;
+    in property <length> radius: Theme.radius-control;
+    // Moves the focus ring outwards for controls without a visible frame.
+    in property <length> ring-outset: 0px;
+    // Turned off for all but one row of a list, which is then left with a single Tab.
+    in property <bool> tab-stop: true;
+    // Set while arrow keys move the focus.
+    in property <bool> ring-always;
+    out property <bool> hovered: touch.has-hover && root.enabled;
+    out property <bool> pressed: touch.pressed;
+    callback clicked();
+    // Raised for keyboard focus only.
+    callback focused();
+    property <bool> show-ring;
+    forward-focus: scope;
+
+    scope := FocusScope {
+        enabled: root.enabled;
+        focus-on-tab-navigation: root.tab-stop;
+        focus-gained(reason) => { 
+            root.show-ring = root.ring-always || reason == FocusReason.tab-navigation;
+            if (root.show-ring) { root.focused(); }
+        }
+        focus-lost(reason) => { root.show-ring = false; }
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == Key.Space) {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+        touch := TouchArea {
+            enabled: root.enabled;
+            mouse-cursor: pointer;
+            clicked => { root.clicked(); }
+        }
+    }
+    @children
+    if root.show-ring: Rectangle {
+        x: -root.ring-outset;
+        y: -root.ring-outset;
+        width: parent.width + 2 * root.ring-outset;
+        height: parent.height + 2 * root.ring-outset;
+        border-width: 2px;
+        border-color: Theme.text;
+        border-radius: root.radius;
+    }
+}
+
+export component Button inherits Pressable {
+    in property <string> text;
+    in property <bool> primary;
+    // For the final step of deleting.
+    in property <bool> danger;
+    property <bool> filled: (root.primary || root.danger) && root.enabled;
+    property <color> fill: root.danger ? Theme.danger : root.hovered ? Theme.accent-hover : Theme.accent;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { root.clicked(); }
+    height: 34px;
+    horizontal-stretch: 0;
+    Rectangle {
+        border-radius: root.radius;
+        border-width: 1px;
+        border-color: root.filled ? root.fill : Theme.border;
+        background: root.filled ? root.fill : root.hovered ? Theme.border : Theme.surface-raised;
+        animate background { duration: Theme.motion; }
+        HorizontalLayout {
+            padding-left: Theme.space-l;
+            padding-right: Theme.space-l;
+            Text {
+                text: root.text;
+                color: root.filled ? Theme.on-accent : root.enabled ? Theme.text : Theme.text-muted;
+                font-size: Theme.font-body;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+        }
+    }
+}
+
+// Only draws the box; the surrounding control handles input and accessibility.
+export component CheckMark {
+    in property <bool> checked;
+    in property <bool> partial;
+    width: 18px;
+    height: 18px;
+    Rectangle {
+        border-radius: Theme.radius-control;
+        border-width: 1px;
+        border-color: root.checked || root.partial ? Theme.accent : Theme.text-muted;
+        background: root.checked || root.partial ? Theme.accent : transparent;
+        if root.checked: Image { source: @image-url("../icons/check.svg"); width: 14px; height: 14px; colorize: Theme.on-accent; accessible-role: none; }
+        if root.partial && !root.checked: Rectangle { width: 8px; height: 2px; background: Theme.on-accent; }
+    }
+}
+
+export component CheckBox inherits Pressable {
+    in property <string> label;
+    in property <bool> checked;
+    in property <bool> partial;
+    accessible-role: checkbox;
+    accessible-label: root.label;
+    accessible-description: root.partial && !root.checked ? @tr("Partly selected") : "";
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-action-default => { root.clicked(); }
+    width: 34px;
+    height: 34px;
+    CheckMark { checked: root.checked; partial: root.partial; }
+}
+
+export component Switch inherits Pressable {
+    in property <string> label;
+    in property <string> description;
+    in property <bool> checked;
+    // Slint 1.19.1 does not report the role `switch` as focusable to screen readers, `checkbox` works.
+    accessible-role: checkbox;
+    ring-outset: Theme.space-s;
+    accessible-label: root.label;
+    accessible-description: root.description;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-action-default => { root.clicked(); }
+    HorizontalLayout {
+        spacing: Theme.space-l;
+        VerticalLayout {
+            spacing: Theme.space-xs;
+            horizontal-stretch: 1;
+            Text { text: root.label; color: Theme.text; font-size: Theme.font-body; accessible-role: none; }
+            Text { text: root.description; color: Theme.text-muted; font-size: Theme.font-small; wrap: word-wrap; accessible-role: none; }
+        }
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 40px;
+                height: 22px;
+                border-radius: self.height / 2;
+                border-width: 1px;
+                border-color: root.checked ? Theme.accent : Theme.text-muted;
+                background: root.checked ? Theme.accent : transparent;
+                animate background { duration: Theme.motion; }
+                Rectangle {
+                    x: root.checked ? parent.width - self.width - 4px : 4px;
+                    width: 14px;
+                    height: 14px;
+                    border-radius: self.height / 2;
+                    background: root.checked ? Theme.on-accent : Theme.text-muted;
+                    animate x { duration: Theme.motion; easing: ease-out; }
+                }
+            }
+        }
+    }
+}
+
+// One of several options of which exactly one is selected.
+export component Option inherits Pressable {
+    in property <string> text;
+    in property <bool> selected;
+    accessible-role: radio-button;
+    accessible-label: root.text;
+    accessible-checkable: true;
+    accessible-checked: root.selected;
+    accessible-action-default => { root.clicked(); }
+    height: 34px;
+    horizontal-stretch: 0;
+    Rectangle {
+        border-radius: root.radius;
+        border-width: root.selected ? 2px : 1px;
+        border-color: root.selected ? Theme.accent : Theme.border;
+        background: root.hovered ? Theme.border : Theme.surface-raised;
+        HorizontalLayout {
+            padding-left: Theme.space-l;
+            padding-right: Theme.space-l;
+            Text { text: root.text; color: Theme.text; font-size: Theme.font-body; font-weight: root.selected ? 600 : 400; vertical-alignment: center; accessible-role: none; }
+        }
+    }
+}
+
+export component NavItem inherits Pressable {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> selected;
+    in property <int> index;
+    accessible-role: tab;
+    accessible-label: root.text;
+    accessible-item-selectable: true;
+    accessible-item-selected: root.selected;
+    accessible-item-index: root.index;
+    accessible-action-default => { root.clicked(); }
+    height: 38px;
+    Rectangle {
+        border-radius: root.radius;
+        background: root.selected ? Theme.surface-raised : root.hovered ? Theme.surface-raised.with-alpha(0.5) : transparent;
+        HorizontalLayout {
+            padding-left: Theme.space-m;
+            padding-right: Theme.space-m;
+            spacing: Theme.space-m;
+            VerticalLayout {
+                alignment: center;
+                Image {
+                    source: root.icon;
+                    width: 18px;
+                    height: 18px;
+                    colorize: root.selected ? Theme.accent : Theme.text-muted;
+                    accessible-role: none;
+                }
+            }
+            Text {
+                text: root.text;
+                color: root.selected ? Theme.text : Theme.text-muted;
+                font-size: Theme.font-body;
+                font-weight: root.selected ? 600 : 400;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+                accessible-role: none;
+            }
+        }
+    }
+}

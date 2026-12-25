@@ -1,0 +1,69 @@
+# Where browsers keep their profiles and caches.
+# `cache_base` is set when the cache does not lie next to the profile.
+schema_version = 1
+
+[[browser]]
+id = "chrome"
+name = "Google Chrome"
+family = "chromium"
+base = "LocalAppData"
+user_data = 'Google\Chrome\User Data'
+process = "chrome.exe"
+evidence = { status = "official", sources = ["https://chromium.googlesource.com/chromium/src/+/HEAD/docs/user_data_dir.md"], verified_on = 2026-12-25 }
+
+[[browser]]
+id = "edge"
+name = "Microsoft Edge"
+family = "chromium"
+base = "LocalAppData"
+user_data = 'Microsoft\Edge\User Data'
+process = "msedge.exe"
+evidence = { status = "observed", sources = ["own observation"], verified_on = 2026-12-25, verified_builds = [26300] }
+
+[[browser]]
+id = "brave"
+name = "Brave"
+family = "chromium"
+base = "LocalAppData"
+user_data = 'BraveSoftware\Brave-Browser\User Data'
+process = "brave.exe"
+evidence = { status = "unverified", sources = ["https://github.com/brave/brave-core/blob/master/chromium_src/chrome/install_static/chromium_install_modes.h"], verified_on = 2026-12-25 }
+
+[[browser]]
+id = "vivaldi"
+name = "Vivaldi"
+family = "chromium"
+base = "LocalAppData"
+user_data = 'Vivaldi\User Data'
+process = "vivaldi.exe"
+evidence = { status = "observed", sources = ["own observation"], verified_on = 2026-12-25, verified_builds = [26300] }
+
+[[browser]]
+id = "opera"
+name = "Opera"
+family = "chromium"
+base = "RoamingAppData"
+cache_base = "LocalAppData"
+user_data = 'Opera Software\Opera Stable'
+process = "opera.exe"
+evidence = { status = "unverified", sources = ["own observation"], verified_on = 2026-12-25 }
+
+[[browser]]
+id = "opera-gx"
+name = "Opera GX"
+family = "chromium"
+base = "RoamingAppData"
+cache_base = "LocalAppData"
+user_data = 'Opera Software\Opera GX Stable'
+process = "opera.exe"
+evidence = { status = "observed", sources = ["own observation"], verified_on = 2026-12-25, verified_builds = [26300] }
+
+[[browser]]
+id = "firefox"
+name = "Mozilla Firefox"
+family = "firefox"
+base = "RoamingAppData"
+cache_base = "LocalAppData"
+user_data = 'Mozilla\Firefox'
+process = "firefox.exe"
+evidence = { status = "official", sources = ["https://source.firefox.dev/docs/toolkit/profile/index.html"], verified_on = 2026-12-25 }

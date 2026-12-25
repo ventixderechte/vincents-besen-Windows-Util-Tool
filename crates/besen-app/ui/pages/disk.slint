@@ -1,0 +1,254 @@
+import { ListView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { AppState, DiskRow, DiskState, DiskTile, LoadState } from "../state.slint";
+import { Button, Pressable } from "../components/controls.slint";
+import { Card, Meter, Notice, PageFrame } from "../components/surfaces.slint";
+
+component DriveCard inherits Card {
+    in property <string> name;
+    in property <string> summary;
+    in property <string> free;
+    in property <float> used;
+    in property <bool> low;
+    callback analyze();
+    HorizontalLayout {
+        spacing: Theme.space-xl;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: Theme.space-s;
+            HorizontalLayout {
+                spacing: Theme.space-l;
+                Text { text: root.name; color: Theme.text; font-size: Theme.font-body; font-weight: 600; overflow: elide; horizontal-stretch: 1; }
+                Text { text: @tr("{} free", root.free); color: root.low ? Theme.warning : Theme.text; font-size: Theme.font-body; }
+            }
+            Meter { value: root.used; critical: root.low; label: @tr("{}, used", root.name); }
+            Text { text: root.summary; color: Theme.text-muted; font-size: Theme.font-small; }
+        }
+        VerticalLayout {
+            alignment: center;
+            Button { text: @tr("Analyze"); accessible-label: @tr("Analyze {}", root.name); clicked => { root.analyze(); } }
+        }
+    }
+}
+
+// Mouse only and hidden from screen readers: the list below offers the same.
+component Treemap {
+    in property <[DiskTile]> tiles;
+    callback clicked(int);
+    accessible-role: none;
+    for tile in root.tiles: Rectangle {
+        x: tile.x * root.width;
+        y: tile.y * root.height;
+        width: tile.width * root.width;
+        height: tile.height * root.height;
+        Rectangle {
+            x: 1px;
+            y: 1px;
+            width: max(parent.width - 2px, 0px);
+            height: max(parent.height - 2px, 0px);
+            border-radius: Theme.radius-control;
+            background: tile.folder ? Theme.tile-folder : Theme.tile-file;
+            border-width: touch.has-hover && touch.enabled ? 2px : 0px;
+            border-color: Theme.text;
+            clip: true;
+            touch := TouchArea {
+                enabled: tile.row >= 0;
+                mouse-cursor: self.enabled ? pointer : default;
+                clicked => { root.clicked(tile.row); }
+            }
+            if parent.width > 64px && parent.height > 26px: VerticalLayout {
+                padding-left: Theme.space-s;
+                padding-right: Theme.space-s;
+                padding-top: Theme.space-xs;
+                alignment: start;
+                Text { text: tile.name; color: Theme.text; font-size: Theme.font-small; font-weight: 600; overflow: elide; accessible-role: none; }
+                if root.height * tile.height > 44px: Text { text: tile.size; color: Theme.text; font-size: Theme.font-small; overflow: elide; accessible-role: none; }
+            }
+        }
+    }
+}
+
+component DiskLine inherits Pressable {
+    in property <DiskRow> entry;
+    in property <bool> wants-focus;
+    height: 44px;
+    enabled: root.entry.action != "";
+    ring-always: root.wants-focus;
+    accessible-role: button;
+    accessible-label: root.entry.name + ", " + root.entry.size + ", " + root.entry.detail;
+    accessible-description: root.entry.action;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { root.clicked(); }
+    init => { if (root.wants-focus) { root.focus(); } }
+    changed wants-focus => { if (root.wants-focus) { root.focus(); } }
+    Rectangle {
+        background: root.hovered ? Theme.surface-raised : transparent;
+        HorizontalLayout {
+            padding-left: Theme.space-l;
+            padding-right: Theme.space-xl;
+            spacing: Theme.space-l;
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 90px;
+                    height: 8px;
+                    border-radius: self.height / 2;
+                    background: Theme.surface-raised;
+                    clip: true;
+                    Rectangle {
+                        x: 0;
+                        width: parent.width * clamp(root.entry.share, 0, 1);
+                        background: root.entry.folder ? Theme.accent : Theme.text-muted;
+                    }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                Text { text: root.entry.name; color: Theme.text; font-size: Theme.font-body; overflow: elide; accessible-role: none; }
+                Text { text: root.entry.detail; color: Theme.text-muted; font-size: Theme.font-small; overflow: elide; accessible-role: none; }
+            }
+            Text { text: root.entry.action; color: root.hovered ? Theme.accent-hover : Theme.accent; font-size: Theme.font-small; vertical-alignment: center; accessible-role: none; }
+            Text { width: 80px; text: root.entry.size; color: Theme.text; font-size: Theme.font-body; horizontal-alignment: right; vertical-alignment: center; accessible-role: none; }
+        }
+    }
+}
+
+component Result {
+    property <length> row-height: 44px;
+    property <int> current: 0;
+    property <bool> by-keyboard;
+    accessible-role: tab-panel;
+    accessible-label: @tr("Disk usage");
+    init => { largest-button.focus(); }
+
+    function move(by: int) {
+        // The first key only enters the list.
+        root.current = clamp(root.by-keyboard ? root.current + by : root.current, 0, max(0, AppState.disk.rows.length - 1));
+        root.by-keyboard = true;
+        if (root.current * root.row-height < -list.content-y) {
+            list.content-y = -root.current * root.row-height;
+        } else if ((root.current + 1) * root.row-height > list.visible-height - list.content-y) {
+            list.content-y = list.visible-height - (root.current + 1) * root.row-height;
+        }
+    }
+    // The rows are about to be replaced.
+    function top() {
+        root.by-keyboard = false;
+        root.current = 0;
+        list.content-y = 0;
+        scope.focus();
+    }
+    function up() {
+        if (AppState.disk.largest) {
+            root.top();
+            AppState.show-largest-files(false);
+        } else if (AppState.disk.nested) {
+            root.top();
+            AppState.leave-disk-folder();
+        } else {
+            AppState.close-disk();
+        }
+    }
+    function open(row: int) {
+        if (AppState.disk.rows[row].folder) { root.top(); }
+        AppState.open-disk-row(row);
+    }
+
+    scope := FocusScope {
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        key-pressed(event) => {
+            if (event.text == Key.Escape || event.text == Key.Backspace) { root.up(); return accept; }
+            if (event.text == Key.DownArrow) { root.move(1); return accept; }
+            if (event.text == Key.UpArrow) { root.move(-1); return accept; }
+            if (event.text == Key.PageDown) { root.move(floor(list.visible-height / root.row-height)); return accept; }
+            if (event.text == Key.PageUp) { root.move(-floor(list.visible-height / root.row-height)); return accept; }
+            return reject;
+        }
+        VerticalLayout {
+            padding: Theme.space-xl;
+            spacing: Theme.space-m;
+            HorizontalLayout {
+                spacing: Theme.space-m;
+                Button { text: AppState.disk.largest || AppState.disk.nested ? @tr("Back") : @tr("Drives"); clicked => { root.up(); } }
+                largest-button := Button {
+                    text: AppState.disk.largest ? @tr("Show folders") : @tr("Largest files");
+                    clicked => {
+                        root.top();
+                        AppState.show-largest-files(!AppState.disk.largest);
+                    }
+                }
+                if !AppState.disk.largest: Button { text: @tr("Show in Explorer"); clicked => { AppState.show-disk-folder(); } }
+                Rectangle { horizontal-stretch: 1; }
+                Button { text: @tr("Analyze again"); clicked => { AppState.analyze-disk(AppState.disk.drive); } }
+            }
+            HorizontalLayout {
+                spacing: Theme.space-l;
+                Text { text: AppState.disk.path; color: Theme.text; font-size: Theme.font-title; font-weight: 600; overflow: elide; horizontal-stretch: 1; accessible-live-region: polite; }
+                Text { text: AppState.disk.total; color: Theme.text; font-size: Theme.font-title; font-weight: 600; }
+            }
+            Text { text: AppState.disk.summary; color: Theme.text-muted; font-size: Theme.font-small; wrap: word-wrap; }
+            if AppState.notice != "": Notice { text: AppState.notice; }
+            if !AppState.disk.largest && AppState.disk.tiles.length > 0: Treemap {
+                min-height: 100px;
+                max-height: 260px;
+                vertical-stretch: 1;
+                tiles: AppState.disk.tiles;
+                clicked(row) => { root.open(row); }
+            }
+            Rectangle {
+                vertical-stretch: 2;
+                background: Theme.surface;
+                border-radius: Theme.radius-surface;
+                border-width: 1px;
+                border-color: Theme.border;
+                clip: true;
+                list := ListView {
+                    accessible-role: AccessibleRole.list;
+                    accessible-label: AppState.disk.largest ? @tr("Largest files") : @tr("Contents of the folder");
+                    accessible-item-count: AppState.disk.rows.length;
+                    for row[i] in AppState.disk.rows: DiskLine {
+                        entry: row;
+                        tab-stop: i == root.current;
+                        wants-focus: root.by-keyboard && i == root.current;
+                        clicked => { root.open(i); }
+                    }
+                }
+                if AppState.disk.rows.length == 0: Text { text: @tr("There is nothing here."); color: Theme.text-muted; font-size: Theme.font-body; }
+            }
+        }
+    }
+}
+
+export component DiskPage {
+    if AppState.disk.state == DiskState.done: Result { width: 100%; height: 100%; }
+    if AppState.disk.state != DiskState.done: PageFrame {
+        width: 100%;
+        height: 100%;
+        title: @tr("Disk usage");
+        subtitle: @tr("Shows which folders and files take up the space. This page changes and deletes nothing.");
+        notice: AppState.notice;
+        if AppState.disk.state == DiskState.failed: Notice { text: @tr("The drive could not be read. Check whether it is still connected. See the log for details."); tone: Theme.danger; }
+        if AppState.disk.state == DiskState.searching: Card {
+            Text { text: AppState.disk.progress; color: Theme.text; font-size: Theme.font-body; wrap: word-wrap; }
+            HorizontalLayout {
+                alignment: start;
+                Button { text: @tr("Cancel"); clicked => { AppState.cancel-disk(); } }
+            }
+        }
+        if AppState.disk.state != DiskState.searching: VerticalLayout {
+            spacing: Theme.space-m;
+            if AppState.system-state == LoadState.loading: Text { text: @tr("Reading drives …"); color: Theme.text-muted; font-size: Theme.font-body; }
+            if AppState.system-state == LoadState.ready && AppState.drives.length == 0: Text { text: @tr("No drive was found."); color: Theme.text-muted; font-size: Theme.font-body; }
+            for drive in AppState.drives: DriveCard {
+                name: drive.name;
+                summary: drive.summary;
+                free: drive.free;
+                used: drive.used;
+                low: drive.low;
+                analyze => { AppState.analyze-disk(drive.root); }
+            }
+        }
+    }
+}

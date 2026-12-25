@@ -1,0 +1,33 @@
+import { AppState, Page } from "../state.slint";
+import { ScanPage } from "../components/scan.slint";
+
+export component JunkPage inherits ScanPage {
+    title: @tr("Junk files");
+    subtitle: @tr("Only what you select and confirm is deleted.");
+    intro: @tr("Searches for temporary files, recycle bin contents, crash dumps and graphics caches.");
+    notice: AppState.notice;
+    view: AppState.junk;
+    search-clicked => { AppState.start-scan(Page.junk); }
+    admin-clicked => { AppState.start-admin-scan(); }
+    cancel-clicked => { AppState.cancel-scan(Page.junk); }
+    toggle-group(g) => { AppState.toggle-group(Page.junk, g); }
+    toggle-item(g, i) => { AppState.toggle-item(Page.junk, g, i); }
+    request-clean => { AppState.request-clean(Page.junk); }
+    cancel-clean => { AppState.cancel-clean(Page.junk); }
+    confirm-clean => { AppState.confirm-clean(Page.junk); }
+}
+
+export component BrowserPage inherits ScanPage {
+    title: @tr("Browsers");
+    subtitle: @tr("Only what you select and confirm is deleted.");
+    intro: @tr("Measures the caches of your browsers, separately for each profile. Passwords, history and cookies are not read.");
+    notice: AppState.notice;
+    view: AppState.browsers;
+    search-clicked => { AppState.start-scan(Page.browser); }
+    cancel-clicked => { AppState.cancel-scan(Page.browser); }
+    toggle-group(g) => { AppState.toggle-group(Page.browser, g); }
+    toggle-item(g, i) => { AppState.toggle-item(Page.browser, g, i); }
+    request-clean => { AppState.request-clean(Page.browser); }
+    cancel-clean => { AppState.cancel-clean(Page.browser); }
+    confirm-clean => { AppState.confirm-clean(Page.browser); }
+}

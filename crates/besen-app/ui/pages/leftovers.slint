@@ -1,0 +1,75 @@
+import { Theme } from "../theme.slint";
+import { AppState, LeftoverRow, LoadState } from "../state.slint";
+import { Button } from "../components/controls.slint";
+import { Card, Notice, PageFrame } from "../components/surfaces.slint";
+
+component FolderLine inherits Rectangle {
+    in property <LeftoverRow> entry;
+    in property <bool> first;
+    callback show();
+    // The button got the keyboard focus and must be visible.
+    callback focused();
+    if !root.first: Rectangle { y: 0px; height: 1px; background: Theme.border; }
+    HorizontalLayout {
+        padding-top: Theme.space-m;
+        padding-bottom: Theme.space-m;
+        spacing: Theme.space-l;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 2px;
+            accessible-role: list-item;
+            accessible-label: root.entry.name + ", " + root.entry.size + ", " + root.entry.detail + ", " + root.entry.path;
+            HorizontalLayout {
+                spacing: Theme.space-l;
+                Text { text: root.entry.name; color: Theme.text; font-size: Theme.font-body; font-weight: 600; overflow: elide; horizontal-stretch: 1; accessible-role: none; }
+                Text { text: root.entry.size; color: Theme.text; font-size: Theme.font-body; accessible-role: none; }
+            }
+            Text { text: root.entry.detail; color: Theme.text-muted; font-size: Theme.font-small; overflow: elide; accessible-role: none; }
+            Text { text: root.entry.path; color: Theme.text-muted; font-size: Theme.font-small; wrap: char-wrap; accessible-role: none; }
+        }
+        VerticalLayout {
+            width: 80px;
+            alignment: center;
+            Button {
+                text: @tr("Show");
+                accessible-label: @tr("Show {} in Explorer", root.entry.name);
+                clicked => { root.show(); }
+                focused => { root.focused(); }
+            }
+        }
+    }
+}
+
+export component LeftoversPage inherits PageFrame {
+    title: @tr("Leftovers");
+    subtitle: @tr("Searches for folders that removed programs may have left behind. This page changes and deletes nothing.");
+    notice: AppState.notice;
+    Notice { text: @tr("These are guesses. Such folders may contain saved games, settings, credentials or crypto wallets. Only delete what you clearly recognize, and use the recycle bin in Explorer for it."); }
+    HorizontalLayout {
+        alignment: start;
+        Button {
+            text: AppState.leftovers.summary == "" ? @tr("Search") : @tr("Search again");
+            primary: true;
+            enabled: AppState.leftovers.state == LoadState.ready;
+            clicked => { AppState.find-leftovers(); }
+        }
+    }
+    if AppState.leftovers.state != LoadState.ready: Card {
+        Text { text: @tr("Comparing folders with the installed programs …"); color: Theme.text; font-size: Theme.font-body; }
+    }
+    if AppState.leftovers.problem != "": Notice { text: AppState.leftovers.problem; }
+    if AppState.leftovers.summary != "": Card {
+        title: AppState.leftovers.summary;
+        if AppState.leftovers.rows.length > 0: VerticalLayout {
+            accessible-role: list;
+            accessible-label: @tr("Possibly left behind");
+            for row[i] in AppState.leftovers.rows: FolderLine {
+                entry: row;
+                first: i == 0;
+                show => { AppState.show-leftover(i); }
+                focused => { root.reveal(self.absolute-position.y, self.height); }
+            }
+        }
+        Text { text: @tr("A folder is only shown if no installed program has a similar name, nothing in it has changed for half a year and it contains no program files."); color: Theme.text-muted; font-size: Theme.font-small; wrap: word-wrap; }
+    }
+}

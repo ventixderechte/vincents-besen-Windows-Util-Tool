@@ -1,0 +1,232 @@
+import { ListView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { AppState, DuplicateRow, DuplicateState, FolderRow } from "../state.slint";
+import { Button, CheckMark, Pressable } from "../components/controls.slint";
+import { AreaList } from "../components/scan.slint";
+import { Card, Notice, PageFrame } from "../components/surfaces.slint";
+
+component FolderLine inherits Pressable {
+    in property <FolderRow> folder;
+    accessible-role: checkbox;
+    accessible-label: root.folder.name + ", " + root.folder.path;
+    accessible-checkable: true;
+    accessible-checked: root.folder.checked;
+    accessible-action-default => { root.clicked(); }
+    height: 40px;
+    ring-outset: Theme.space-xs;
+    HorizontalLayout {
+        spacing: Theme.space-m;
+        VerticalLayout {
+            alignment: center;
+            CheckMark { checked: root.folder.checked; }
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Text { text: root.folder.name; color: Theme.text; font-size: Theme.font-body; overflow: elide; accessible-role: none; }
+            Text { text: root.folder.path; color: Theme.text-muted; font-size: Theme.font-small; overflow: elide; accessible-role: none; }
+        }
+    }
+}
+
+component FileLine inherits Pressable {
+    in property <DuplicateRow> entry;
+    in property <bool> wants-focus;
+    callback show();
+    ring-always: root.wants-focus;
+    accessible-role: checkbox;
+    accessible-label: root.entry.name + ", " + root.entry.detail;
+    accessible-checkable: true;
+    accessible-checked: root.entry.checked;
+    accessible-action-default => { root.clicked(); }
+    init => { if (root.wants-focus) { root.focus(); } }
+    changed wants-focus => { if (root.wants-focus) { root.focus(); } }
+    Rectangle {
+        background: root.hovered ? Theme.surface-raised : transparent;
+        HorizontalLayout {
+            padding-left: Theme.space-l;
+            // Leaves room for the button beside this control.
+            padding-right: 110px;
+            spacing: Theme.space-l;
+            VerticalLayout {
+                alignment: center;
+                CheckMark { checked: root.entry.checked; }
+            }
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                Text { text: root.entry.name; color: Theme.text; font-size: Theme.font-body; overflow: elide; accessible-role: none; }
+                Text { text: root.entry.detail; color: Theme.text-muted; font-size: Theme.font-small; overflow: elide; accessible-role: none; }
+            }
+        }
+    }
+}
+
+component Result {
+    property <length> row-height: 46px;
+    // The first row is a heading.
+    property <int> current: 1;
+    property <bool> by-keyboard;
+    accessible-role: tab-panel;
+    accessible-label: @tr("Duplicates");
+    init => { back-button.focus(); }
+
+    function move(by: int) {
+        // The first key only enters the list.
+        if (root.by-keyboard) { root.current = AppState.move-duplicate(root.current, by); }
+        root.by-keyboard = true;
+        if (root.current * root.row-height < -list.content-y) {
+            // Shows the heading of the group as well.
+            list.content-y = -max(0, root.current - 1) * root.row-height;
+        } else if ((root.current + 1) * root.row-height > list.visible-height - list.content-y) {
+            list.content-y = list.visible-height - (root.current + 1) * root.row-height;
+        }
+    }
+
+    FocusScope {
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        key-pressed(event) => {
+            if (event.text == Key.Escape) { AppState.close-duplicates(); return accept; }
+            if (event.text == Key.DownArrow) { root.move(1); return accept; }
+            if (event.text == Key.UpArrow) { root.move(-1); return accept; }
+            if (event.text == Key.PageDown) { root.move(floor(list.visible-height / root.row-height)); return accept; }
+            if (event.text == Key.PageUp) { root.move(-floor(list.visible-height / root.row-height)); return accept; }
+            return reject;
+        }
+        VerticalLayout {
+            padding: Theme.space-xl;
+            spacing: Theme.space-m;
+            HorizontalLayout {
+                spacing: Theme.space-m;
+                back-button := Button { text: @tr("Choose folders"); clicked => { AppState.close-duplicates(); } }
+                Button { text: @tr("Search again"); clicked => { AppState.find-duplicates(); } }
+                Text { text: AppState.duplicates.selected; color: Theme.text-muted; font-size: Theme.font-body; vertical-alignment: center; horizontal-alignment: right; horizontal-stretch: 1; overflow: elide; accessible-live-region: polite; }
+                if AppState.duplicates.rows.length > 0: Button {
+                    text: @tr("To the recycle bin …");
+                    primary: true;
+                    enabled: AppState.duplicates.any-selected;
+                    clicked => { AppState.request-duplicates(); }
+                }
+            }
+            Text { text: AppState.duplicates.total; color: Theme.text; font-size: Theme.font-title; font-weight: 600; wrap: word-wrap; }
+            Text { text: AppState.duplicates.summary; color: Theme.text-muted; font-size: Theme.font-small; wrap: word-wrap; }
+            if AppState.duplicates.hint != "": Notice { text: AppState.duplicates.hint; }
+            if AppState.notice != "": Notice { text: AppState.notice; }
+            Rectangle {
+                vertical-stretch: 1;
+                background: Theme.surface;
+                border-radius: Theme.radius-surface;
+                border-width: 1px;
+                border-color: Theme.border;
+                clip: true;
+                list := ListView {
+                    accessible-role: AccessibleRole.list;
+                    accessible-label: @tr("Identical files");
+                    accessible-item-count: AppState.duplicates.rows.length;
+                    for row[i] in AppState.duplicates.rows: Rectangle {
+                        height: root.row-height;
+                        if row.heading: Rectangle {
+                            background: Theme.surface-raised;
+                            accessible-role: AccessibleRole.text;
+                            accessible-label: row.name + ", " + row.detail;
+                            HorizontalLayout {
+                                padding-left: Theme.space-l;
+                                padding-right: Theme.space-xl;
+                                spacing: Theme.space-l;
+                                Text { text: row.name; color: Theme.text; font-size: Theme.font-body; font-weight: 600; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; accessible-role: none; }
+                                Text { text: row.detail; color: Theme.text-muted; font-size: Theme.font-small; vertical-alignment: center; accessible-role: none; }
+                            }
+                        }
+                        if !row.heading: FileLine {
+                            width: 100%;
+                            height: 100%;
+                            entry: row;
+                            tab-stop: i == root.current;
+                            wants-focus: root.by-keyboard && i == root.current;
+                            clicked => { AppState.toggle-duplicate(i); }
+                        }
+                        if !row.heading: Button {
+                            x: parent.width - self.width - Theme.space-xl;
+                            y: (parent.height - self.height) / 2;
+                            height: 30px;
+                            width: 80px;
+                            text: @tr("Show");
+                            accessible-label: @tr("Show {} in Explorer", row.name);
+                            tab-stop: i == root.current;
+                            clicked => { AppState.show-duplicate(i); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component Confirmation inherits PageFrame {
+    title: @tr("Move to the recycle bin?");
+    subtitle: AppState.duplicates.question;
+    escaped => { AppState.back-to-duplicates(); }
+    init => { cancel-button.focus(); }
+    Notice { text: @tr("You can restore the files from the recycle bin until it is emptied. Only then is the space freed. If not everything fits, the rest stays where it is."); }
+    HorizontalLayout {
+        alignment: start;
+        spacing: Theme.space-m;
+        cancel-button := Button { text: @tr("Cancel"); clicked => { AppState.back-to-duplicates(); } }
+        Button { text: @tr("Move to the recycle bin"); danger: true; clicked => { AppState.confirm-duplicates(); } }
+    }
+    Card {
+        AreaList { areas: AppState.duplicates.files; }
+    }
+}
+
+export component DuplicatesPage {
+    property <DuplicateState> state: AppState.duplicates.state;
+    property <bool> busy: root.state == DuplicateState.searching || root.state == DuplicateState.removing;
+    init => { AppState.prepare-duplicates(); }
+
+    if root.state == DuplicateState.done: Result { width: 100%; height: 100%; }
+    if root.state == DuplicateState.confirming: Confirmation { width: 100%; height: 100%; }
+    if root.state != DuplicateState.done && root.state != DuplicateState.confirming: PageFrame {
+        width: 100%;
+        height: 100%;
+        title: @tr("Duplicates");
+        subtitle: @tr("Finds photos, videos, music, documents and archives with exactly the same content. You decide which copies go to the recycle bin.");
+        notice: AppState.notice;
+        if root.state == DuplicateState.failed: Notice { text: @tr("That did not work. See the log for details. You can search again."); tone: Theme.danger; }
+        if root.busy: Card {
+            Text { text: AppState.duplicates.progress; color: Theme.text; font-size: Theme.font-body; wrap: word-wrap; }
+            HorizontalLayout {
+                alignment: start;
+                Button { text: @tr("Cancel"); clicked => { AppState.cancel-duplicates(); } }
+            }
+        }
+        if root.state == DuplicateState.finished: Card {
+            Text { text: AppState.duplicates.total; color: Theme.text; font-size: Theme.font-title; font-weight: 600; wrap: word-wrap; accessible-live-region: polite; }
+            Text { text: AppState.duplicates.summary; color: Theme.text-muted; font-size: Theme.font-body; wrap: word-wrap; }
+            if AppState.duplicates.files.length > 0: AreaList { areas: AppState.duplicates.files; }
+        }
+        if !root.busy: Card {
+            title: @tr("Where should it search?");
+            VerticalLayout {
+                spacing: Theme.space-xs;
+                for folder[i] in AppState.duplicate-folders: FolderLine {
+                    folder: folder;
+                    clicked => { AppState.toggle-duplicate-folder(i); }
+                }
+            }
+            HorizontalLayout {
+                alignment: start;
+                spacing: Theme.space-m;
+                Button {
+                    text: @tr("Search");
+                    primary: true;
+                    enabled: AppState.duplicate-folders-chosen;
+                    clicked => { AppState.find-duplicates(); }
+                }
+                Button { text: @tr("Add folder …"); clicked => { AppState.add-duplicate-folder(); } }
+            }
+            Text { text: @tr("Files below 100 KB, program files and the usual folders of Windows, programs and games are left out."); color: Theme.text-muted; font-size: Theme.font-small; wrap: word-wrap; }
+        }
+    }
+}

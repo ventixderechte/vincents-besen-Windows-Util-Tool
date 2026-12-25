@@ -1,0 +1,42 @@
+# Rules for the whole computer. They need the elevated worker from phase 3b.
+schema_version = 1
+
+[[rule]]
+id = "windows.system-temp"
+version = 1
+category = "temp"
+scope = "machine"
+name = { de = "Temporäre Windows-Dateien", en = "Temporary Windows files" }
+description = { de = "Zwischengespeicherte Dateien von Windows-Diensten und Installationen.", en = "Files stored temporarily by Windows services and installations." }
+effect = { de = "Berücksichtigt wird nur, was seit mindestens 2 Tagen unverändert ist.", en = "Only includes what has not changed for at least 2 days." }
+risk = "low"
+enabled_by_default = false
+target = { kind = "files", base = "Windows", paths = ["Temp"], include = ["*"], unit = "top_level_entry" }
+conditions = { min_age_days = 2 }
+evidence = { status = "observed", sources = ["own observation"], verified_on = 2026-12-25, verified_builds = [26300] }
+
+[[rule]]
+id = "windows.error-reports"
+version = 1
+category = "diagnostics"
+scope = "machine"
+name = { de = "Windows-Fehlerberichte", en = "Windows error reports" }
+description = { de = "Gesammelte Berichte über Abstürze von Programmen und Windows.", en = "Collected reports about crashes of programs and Windows." }
+effect = { de = "Sie fehlen dann, falls du einen Fehler untersuchen lassen willst.", en = "They will be missing if you want to have an error analyzed." }
+risk = "medium"
+enabled_by_default = false
+target = { kind = "files", base = "ProgramData", paths = ['Microsoft\Windows\WER\ReportArchive', 'Microsoft\Windows\WER\ReportQueue'], include = ["*"], unit = "top_level_entry" }
+evidence = { status = "observed", sources = ["own observation"], verified_on = 2026-12-25, verified_builds = [26300] }
+
+[[rule]]
+id = "windows.kernel-dumps"
+version = 1
+category = "diagnostics"
+scope = "machine"
+name = { de = "Windows-Absturzabbilder", en = "Windows crash dumps" }
+description = { de = "Speicherabbilder nach Bluescreens und Treiberfehlern.", en = "Memory dumps after blue screens and driver errors." }
+effect = { de = "Sie fehlen dann, falls du einen Bluescreen untersuchen lassen willst.", en = "They will be missing if you want to have a blue screen analyzed." }
+risk = "medium"
+enabled_by_default = false
+target = { kind = "files", base = "Windows", paths = ["Minidump", "LiveKernelReports"], include = ["*.dmp"], unit = "file" }
+evidence = { status = "observed", sources = ["own observation", "https://learn.microsoft.com/en-us/windows/win32/wer/wer-settings"], verified_on = 2026-12-25, verified_builds = [26300] }

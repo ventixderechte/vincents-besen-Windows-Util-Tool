@@ -1,0 +1,112 @@
+import { Palette } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { AppState, DiskState, DuplicateState, Page, ScanState } from "state.slint";
+import { NavItem } from "components/controls.slint";
+import { DiskPage } from "pages/disk.slint";
+import { DuplicatesPage } from "pages/duplicates.slint";
+import { LeftoversPage } from "pages/leftovers.slint";
+import { OverviewPage } from "pages/overview.slint";
+import { BrowserPage, JunkPage } from "pages/scan.slint";
+import { PrivacyPage } from "pages/privacy.slint";
+import { SettingsPage } from "pages/settings.slint";
+import { StartupPage } from "pages/startup.slint";
+import { SystemPage } from "pages/system.slint";
+
+export { AppState, LoadState, Page, DriveRow, SystemRows, GroupRow, ItemRow, AreaRow, ScanState, ScanView, DiskState, DiskView, DiskRow, DiskTile, DuplicateState, DuplicateView, DuplicateRow, FolderRow, PrivacyState, PrivacyView, StartupRow, StartupView, LeftoverRow, LeftoverView } from "state.slint";
+
+struct NavEntry { page: Page, text: string, icon: image }
+
+export component AppWindow inherits Window {
+    title: "Vincents Besen";
+    icon: @image-url("../../../assets/icon.png");
+    // Fits a 1920x1080 screen at 150 % scaling, including title bar and taskbar.
+    out property <length> start-width: 1040px;
+    out property <length> start-height: 640px;
+    preferred-width: root.start-width;
+    preferred-height: root.start-height;
+    min-width: 820px;
+    min-height: 520px;
+    background: Theme.background;
+    default-font-family: "Segoe UI";
+    default-font-size: Theme.font-body;
+
+    property <[NavEntry]> entries: [
+        { page: Page.overview, text: @tr("Overview"), icon: @image-url("icons/overview.svg") },
+        { page: Page.junk, text: @tr("Junk files"), icon: @image-url("icons/junk.svg") },
+        { page: Page.browser, text: @tr("Browsers"), icon: @image-url("icons/browser.svg") },
+        { page: Page.disk, text: @tr("Disk usage"), icon: @image-url("icons/disk.svg") },
+        { page: Page.duplicates, text: @tr("Duplicates"), icon: @image-url("icons/duplicates.svg") },
+        { page: Page.applications, text: @tr("Leftovers"), icon: @image-url("icons/applications.svg") },
+        { page: Page.startup, text: @tr("Startup"), icon: @image-url("icons/startup.svg") },
+        { page: Page.privacy, text: @tr("Privacy"), icon: @image-url("icons/privacy.svg") },
+        { page: Page.system, text: @tr("System"), icon: @image-url("icons/system.svg") },
+        { page: Page.settings, text: @tr("Settings"), icon: @image-url("icons/settings.svg") },
+    ];
+
+    pure function busy(state: ScanState) -> bool { return state == ScanState.searching || state == ScanState.cleaning; }
+
+    init => { Palette.color-scheme = ColorScheme.dark; }
+
+    Timer {
+        interval: 150ms;
+        running: root.busy(AppState.junk.state) || root.busy(AppState.browsers.state);
+        triggered => { AppState.poll-scan(); }
+    }
+
+    Timer {
+        interval: 150ms;
+        running: AppState.disk.state == DiskState.searching;
+        triggered => { AppState.poll-disk(); }
+    }
+
+    Timer {
+        interval: 150ms;
+        running: AppState.duplicates.state == DuplicateState.searching || AppState.duplicates.state == DuplicateState.removing;
+        triggered => { AppState.poll-duplicates(); }
+    }
+
+    HorizontalLayout {
+        Rectangle {
+            width: 224px;
+            background: Theme.surface;
+            VerticalLayout {
+                padding: Theme.space-m;
+                spacing: Theme.space-l;
+                HorizontalLayout {
+                    padding-left: Theme.space-s;
+                    padding-top: Theme.space-s;
+                    spacing: Theme.space-m;
+                    Image { source: root.icon; width: 28px; height: 28px; accessible-role: none; }
+                    Text { text: root.title; color: Theme.text; font-size: Theme.font-section; font-weight: 600; vertical-alignment: center; }
+                }
+                VerticalLayout {
+                    accessible-role: tab-list;
+                    accessible-label: @tr("Areas");
+                    accessible-item-count: root.entries.length;
+                    spacing: 2px;
+                    alignment: start;
+                    for entry[i] in root.entries: NavItem {
+                        index: i;
+                        text: entry.text;
+                        icon: entry.icon;
+                        selected: AppState.page == entry.page;
+                        clicked => { AppState.page = entry.page; }
+                    }
+                }
+            }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+            if AppState.page == Page.overview: OverviewPage { width: 100%; height: 100%; }
+            if AppState.page == Page.junk: JunkPage { width: 100%; height: 100%; }
+            if AppState.page == Page.browser: BrowserPage { width: 100%; height: 100%; }
+            if AppState.page == Page.disk: DiskPage { width: 100%; height: 100%; }
+            if AppState.page == Page.duplicates: DuplicatesPage { width: 100%; height: 100%; }
+            if AppState.page == Page.applications: LeftoversPage { width: 100%; height: 100%; }
+            if AppState.page == Page.startup: StartupPage { width: 100%; height: 100%; }
+            if AppState.page == Page.privacy: PrivacyPage { width: 100%; height: 100%; }
+            if AppState.page == Page.system: SystemPage { width: 100%; height: 100%; }
+            if AppState.page == Page.settings: SettingsPage { width: 100%; height: 100%; }
+        }
+    }
+}

@@ -1,0 +1,78 @@
+import { Theme } from "../theme.slint";
+import { AppState, LoadState, StartupRow } from "../state.slint";
+import { Button } from "../components/controls.slint";
+import { Card, Notice, PageFrame } from "../components/surfaces.slint";
+
+component EntryLine inherits Rectangle {
+    in property <StartupRow> entry;
+    in property <bool> first;
+    callback show();
+    // The button got the keyboard focus and must be visible.
+    callback focused();
+    if !root.first: Rectangle { y: 0px; height: 1px; background: Theme.border; }
+    HorizontalLayout {
+        padding-top: Theme.space-m;
+        padding-bottom: Theme.space-m;
+        spacing: Theme.space-l;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 2px;
+            accessible-role: list-item;
+            accessible-label: root.entry.name + ", " + root.entry.state + ", " + root.entry.publisher + ", " + root.entry.origin + ", " + root.entry.program;
+            HorizontalLayout {
+                spacing: Theme.space-l;
+                Text { text: root.entry.name; color: root.entry.on ? Theme.text : Theme.text-muted; font-size: Theme.font-body; font-weight: 600; overflow: elide; horizontal-stretch: 1; accessible-role: none; }
+                Text { text: root.entry.state; color: root.entry.on ? Theme.text : Theme.text-muted; font-size: Theme.font-small; vertical-alignment: center; accessible-role: none; }
+            }
+            Text { text: root.entry.publisher; color: root.entry.suspicious ? Theme.warning : Theme.text; font-size: Theme.font-small; wrap: word-wrap; accessible-role: none; }
+            Text { text: root.entry.origin; color: Theme.text-muted; font-size: Theme.font-small; overflow: elide; accessible-role: none; }
+            Text { text: root.entry.program; color: Theme.text-muted; font-size: Theme.font-small; wrap: char-wrap; accessible-role: none; }
+        }
+        VerticalLayout {
+            width: 80px;
+            alignment: center;
+            if root.entry.can-show: Button {
+                text: @tr("Show");
+                accessible-label: @tr("Show {} in Explorer", root.entry.name);
+                clicked => { root.show(); }
+                focused => { root.focused(); }
+            }
+        }
+    }
+}
+
+export component StartupPage inherits PageFrame {
+    title: @tr("Startup");
+    subtitle: @tr("Shows what starts with Windows and who made it. This page changes nothing. You can turn entries on and off in the Windows settings, some only in the program itself or in the Task Scheduler.");
+    notice: AppState.notice;
+    init => { if (AppState.startup.summary == "") { AppState.load-startup(); } }
+    HorizontalLayout {
+        alignment: start;
+        spacing: Theme.space-m;
+        Button { text: @tr("Open Windows settings"); clicked => { AppState.open-startup-settings(); } }
+        Button { text: @tr("Refresh"); enabled: AppState.startup.state == LoadState.ready; clicked => { AppState.load-startup(); } }
+    }
+    if AppState.startup.state != LoadState.ready: Card {
+        Text { text: @tr("Reading entries and checking signatures …"); color: Theme.text; font-size: Theme.font-body; }
+    }
+    if AppState.startup.problem != "": Notice { text: AppState.startup.problem; }
+    if AppState.startup.summary != "": Card {
+        title: AppState.startup.summary;
+        if AppState.startup.rows.length > 0: VerticalLayout {
+            accessible-role: list;
+            accessible-label: @tr("Startup entries");
+            for row[i] in AppState.startup.rows: EntryLine {
+                entry: row;
+                first: i == 0;
+                show => { AppState.show-startup(i); }
+                focused => { root.reveal(self.absolute-position.y, self.height); }
+            }
+        }
+    }
+    if AppState.startup.summary != "": Card {
+        title: @tr("Not in the list");
+        if AppState.startup.windows-tasks != "": Text { text: AppState.startup.windows-tasks; color: Theme.text-muted; font-size: Theme.font-body; wrap: word-wrap; }
+        Text { text: @tr("Apps from the Microsoft Store. Windows does not reveal them to other programs, you see them in the Windows settings."); color: Theme.text-muted; font-size: Theme.font-body; wrap: word-wrap; }
+        Text { text: @tr("Services and drivers."); color: Theme.text-muted; font-size: Theme.font-body; }
+    }
+}

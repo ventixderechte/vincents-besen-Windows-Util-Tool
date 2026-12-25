@@ -1,0 +1,10 @@
+# STACK: Slint recommends a larger main-thread stack for debug builds on Windows:
+# https://docs.slint.dev/latest/docs/slint/guide/platforms/desktop/windows/general/
+# crt-static: no separate runtime DLL that somebody could put in the way.
+# DEPENDENTLOADFLAG: DLLs are loaded from System32 only (LOAD_LIBRARY_SEARCH_SYSTEM32).
+[target.x86_64-pc-windows-msvc]
+rustflags = [
+    "-C", "link-arg=/STACK:8000000",
+    "-C", "target-feature=+crt-static",
+    "-C", "link-arg=/DEPENDENTLOADFLAG:0x800",
+]
