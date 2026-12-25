@@ -1,19 +1,32 @@
 // The only place for colors, spacing, radii and font sizes.
 export global Theme {
-    out property <color> background: #15181B;
-    out property <color> surface: #1D2125;
-    out property <color> surface-raised: #262B30;
-    out property <color> border: #343A40;
-    out property <color> text: #E8EBED;
-    out property <color> text-muted: #A3ACB3;
-    out property <color> accent: #2BB8C4;
-    out property <color> accent-hover: #46CBD6;
-    out property <color> on-accent: #0E1416;
-    out property <color> warning: #E0A93B;
-    out property <color> danger: #EE7A72;
+    in-out property <bool> dark: true;
+
+    out property <color> background: dark ? #14171B : #EEF2F6;
+    out property <color> surface: dark ? #1D2227 : #FFFFFF;
+    out property <color> surface-raised: dark ? #2A3037 : #E6ECF1;
+    out property <color> border: dark ? #39414A : #CDD6DE;
+    out property <color> text: dark ? #F0F3F5 : #14202B;
+    out property <color> text-muted: dark ? #B2BCC4 : #4A5866;
+    out property <color> accent: dark ? #2BB8C4 : #0B6B78;
+    out property <color> accent-hover: dark ? #46CBD6 : #085560;
+    out property <color> on-accent: dark ? #0E1416 : #FFFFFF;
+    out property <color> warning: dark ? #E8B34A : #8A5200;
+    out property <color> danger: dark ? #F0837B : #B3261E;
     // Areas of the treemap, readable with `text`.
-    out property <color> tile-folder: #1F5C64;
-    out property <color> tile-file: #3E474E;
+    out property <color> tile-folder: dark ? #1F5C64 : #BCE3E7;
+    out property <color> tile-file: dark ? #3E474E : #D9E0E6;
+
+    // One color for each area, so that it is found again quickly. Used for icons only.
+    out property <color> teal: dark ? #35C5D0 : #0B7683;
+    out property <color> blue: dark ? #6AAEFF : #1F62C4;
+    out property <color> violet: dark ? #B79BFF : #6B42C8;
+    out property <color> amber: dark ? #F2BC52 : #93600A;
+    out property <color> orange: dark ? #FF9F6B : #B4501A;
+    out property <color> green: dark ? #67D391 : #1C7A45;
+    out property <color> pink: dark ? #FF8FBE : #B42F70;
+    out property <color> red: dark ? #FF8A80 : #BC3329;
+    out property <color> grey: dark ? #B2BCC4 : #4A5866;
 
     out property <length> space-xs: 4px;
     out property <length> space-s: 8px;
@@ -22,14 +35,16 @@ export global Theme {
     out property <length> space-xl: 24px;
     out property <length> space-xxl: 32px;
 
-    out property <length> radius-control: 4px;
-    out property <length> radius-surface: 8px;
+    out property <length> radius-control: 8px;
+    out property <length> radius-surface: 14px;
 
-    out property <length> font-small: 12px;
-    out property <length> font-body: 14px;
-    out property <length> font-section: 16px;
-    out property <length> font-title: 20px;
-    out property <length> font-figure: 28px;
+    out property <length> font-small: 14px;
+    out property <length> font-body: 16px;
+    out property <length> font-section: 18px;
+    out property <length> font-title: 22px;
+    out property <length> font-figure: 30px;
+
+    out property <length> control-height: 44px;
 
     out property <duration> motion: 140ms;
 }

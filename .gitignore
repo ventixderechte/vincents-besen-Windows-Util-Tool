@@ -17,3 +17,6 @@
 *.p12
 *.log
 *.bak
+
+# Foreign material for reference
+/winutil-main.zip

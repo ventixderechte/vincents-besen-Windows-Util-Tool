@@ -9,6 +9,7 @@ component EntryLine inherits Rectangle {
     callback show();
     // The button got the keyboard focus and must be visible.
     callback focused();
+    property <bool> open;
     if !root.first: Rectangle { y: 0px; height: 1px; background: Theme.border; }
     HorizontalLayout {
         padding-top: Theme.space-m;
@@ -25,13 +26,20 @@ component EntryLine inherits Rectangle {
                 Text { text: root.entry.state; color: root.entry.on ? Theme.text : Theme.text-muted; font-size: Theme.font-small; vertical-alignment: center; accessible-role: none; }
             }
             Text { text: root.entry.publisher; color: root.entry.suspicious ? Theme.warning : Theme.text; font-size: Theme.font-small; wrap: word-wrap; accessible-role: none; }
-            Text { text: root.entry.origin; color: Theme.text-muted; font-size: Theme.font-small; overflow: elide; accessible-role: none; }
-            Text { text: root.entry.program; color: Theme.text-muted; font-size: Theme.font-small; wrap: char-wrap; accessible-role: none; }
+            if root.open: Text { text: root.entry.origin; color: Theme.text-muted; font-size: Theme.font-small; overflow: elide; accessible-role: none; }
+            if root.open: Text { text: root.entry.program; color: Theme.text-muted; font-size: Theme.font-small; wrap: char-wrap; accessible-role: none; }
         }
         VerticalLayout {
-            width: 80px;
+            width: 110px;
             alignment: center;
-            if root.entry.can-show: Button {
+            spacing: Theme.space-s;
+            Button {
+                text: root.open ? @tr("Less") : @tr("Details");
+                accessible-label: @tr("Details of {}", root.entry.name);
+                clicked => { root.open = !root.open; }
+                focused => { root.focused(); }
+            }
+            if root.open && root.entry.can-show: Button {
                 text: @tr("Show");
                 accessible-label: @tr("Show {} in Explorer", root.entry.name);
                 clicked => { root.show(); }

@@ -179,7 +179,7 @@ pub fn shed_user_influence() -> Result<()> {
     Ok(())
 }
 
-fn system_folder() -> Result<PathBuf> {
+pub(super) fn system_folder() -> Result<PathBuf> {
     // SAFETY: the buffer is passed with its real length.
     folder_from(|buffer| unsafe { GetSystemDirectoryW(Some(buffer)) })
 }

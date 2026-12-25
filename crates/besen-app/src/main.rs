@@ -120,6 +120,8 @@ fn run() -> Result<(), Box<dyn Error>> {
     controllers::privacy::connect(&ui);
     controllers::startup::connect(&ui);
     controllers::leftovers::connect(&ui);
+    controllers::tweaks::connect(&ui);
+    controllers::services::connect(&ui);
     controllers::settings::connect(&ui, paths, settings, log);
     center(&ui);
     ui.run()?;

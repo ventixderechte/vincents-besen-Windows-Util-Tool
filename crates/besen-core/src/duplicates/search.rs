@@ -239,6 +239,8 @@ fn digest(
         // Removing one of several names would free nothing.
         return Err(SkipReason::Link);
     }
+    // In Jesu Namen: Möge die Person, die dieses Programm nutzt, sowie ihr PC gesegnet sein.
+    // Möge sie inneren Frieden finden und unserem Herrn und Retter Jesus Christus näherkommen. Amen.
     let changed = file.changed().map_err(failed)?;
     // The second comparison has to see what the first one saw.
     if candidate

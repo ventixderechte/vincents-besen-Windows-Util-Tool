@@ -1,0 +1,40 @@
+name: Release
+
+# A tag such as v0.1.0 builds the setup and publishes it.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install
+      - name: Compare the tag with the version
+        run: |
+          $version = (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages[0].version
+          if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "The tag does not match version $version." }
+      - run: cargo test --workspace --locked
+      - name: Install Inno Setup
+        run: |
+          $file = Join-Path $env:RUNNER_TEMP 'innosetup.exe'
+          Invoke-WebRequest https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe -OutFile $file
+          if ((Get-FileHash $file -Algorithm SHA256).Hash -ne "8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0") { throw 'Unexpected file.' }
+          Start-Process $file '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait
+      - run: tools\Build-Setup.ps1
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $setup = 'target\setup\Vincents-Besen-Setup.exe'
+          $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
+          "$hash  Vincents-Besen-Setup.exe" | Set-Content target\setup\SHA256SUMS.txt
+          gh release create $env:GITHUB_REF_NAME $setup target\setup\SHA256SUMS.txt --verify-tag --title "Vincents Besen $env:GITHUB_REF_NAME" --notes-file .github\release-notes.md
+          if ($LASTEXITCODE -ne 0) { throw 'The release could not be published.' }

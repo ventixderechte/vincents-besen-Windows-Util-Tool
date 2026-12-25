@@ -1,15 +1,17 @@
-//! Cleaning with administrator rights.
+//! Cleaning and switching settings with administrator rights.
 //!
 //! The application itself never runs elevated. It starts its own program file as a short-lived
 //! worker, after Windows has asked the user. The worker searches and deletes on its own; it accepts
-//! only ids of built-in rules and numbers of items it has found itself, never a path.
+//! only ids of built-in rules and tweaks and numbers of items it has found itself, never a path.
 
 mod protocol;
 mod session;
 mod watchdog;
 mod worker;
 
-pub use session::{Session, clean};
+#[cfg(debug_assertions)]
+pub use session::change_in_sandbox;
+pub use session::{Session, change, clean};
 pub use worker::run;
 
 #[cfg(debug_assertions)]

@@ -1,6 +1,7 @@
 import { Palette } from "std-widgets.slint";
 import { Theme } from "theme.slint";
 import { AppState, DiskState, DuplicateState, Page, ScanState } from "state.slint";
+import { Categories } from "components/categories.slint";
 import { NavItem } from "components/controls.slint";
 import { DiskPage } from "pages/disk.slint";
 import { DuplicatesPage } from "pages/duplicates.slint";
@@ -11,41 +12,31 @@ import { PrivacyPage } from "pages/privacy.slint";
 import { SettingsPage } from "pages/settings.slint";
 import { StartupPage } from "pages/startup.slint";
 import { SystemPage } from "pages/system.slint";
+import { TweaksPage } from "pages/tweaks.slint";
 
-export { AppState, LoadState, Page, DriveRow, SystemRows, GroupRow, ItemRow, AreaRow, ScanState, ScanView, DiskState, DiskView, DiskRow, DiskTile, DuplicateState, DuplicateView, DuplicateRow, FolderRow, PrivacyState, PrivacyView, StartupRow, StartupView, LeftoverRow, LeftoverView } from "state.slint";
-
-struct NavEntry { page: Page, text: string, icon: image }
+export { AppState, LoadState, Page, DriveRow, SystemRows, GroupRow, ItemRow, AreaRow, ScanState, ScanView, DiskState, DiskView, DiskRow, DiskTile, DuplicateState, DuplicateView, DuplicateRow, FolderRow, PrivacyState, PrivacyView, StartupRow, StartupView, LeftoverRow, LeftoverView, TweakRow, TweakSection, TweakState, TweakView } from "state.slint";
+export { Theme } from "theme.slint";
 
 export component AppWindow inherits Window {
     title: "Vincents Besen";
     icon: @image-url("../../../assets/icon.png");
     // Fits a 1920x1080 screen at 150 % scaling, including title bar and taskbar.
-    out property <length> start-width: 1040px;
+    out property <length> start-width: 1120px;
     out property <length> start-height: 640px;
     preferred-width: root.start-width;
     preferred-height: root.start-height;
-    min-width: 820px;
+    min-width: 900px;
     min-height: 520px;
     background: Theme.background;
     default-font-family: "Segoe UI";
     default-font-size: Theme.font-body;
 
-    property <[NavEntry]> entries: [
-        { page: Page.overview, text: @tr("Overview"), icon: @image-url("icons/overview.svg") },
-        { page: Page.junk, text: @tr("Junk files"), icon: @image-url("icons/junk.svg") },
-        { page: Page.browser, text: @tr("Browsers"), icon: @image-url("icons/browser.svg") },
-        { page: Page.disk, text: @tr("Disk usage"), icon: @image-url("icons/disk.svg") },
-        { page: Page.duplicates, text: @tr("Duplicates"), icon: @image-url("icons/duplicates.svg") },
-        { page: Page.applications, text: @tr("Leftovers"), icon: @image-url("icons/applications.svg") },
-        { page: Page.startup, text: @tr("Startup"), icon: @image-url("icons/startup.svg") },
-        { page: Page.privacy, text: @tr("Privacy"), icon: @image-url("icons/privacy.svg") },
-        { page: Page.system, text: @tr("System"), icon: @image-url("icons/system.svg") },
-        { page: Page.settings, text: @tr("Settings"), icon: @image-url("icons/settings.svg") },
-    ];
-
     pure function busy(state: ScanState) -> bool { return state == ScanState.searching || state == ScanState.cleaning; }
 
-    init => { Palette.color-scheme = ColorScheme.dark; }
+    // The scroll bars come from Slint and have colors of their own.
+    property <ColorScheme> scheme: Theme.dark ? ColorScheme.dark : ColorScheme.light;
+    init => { Palette.color-scheme = root.scheme; }
+    changed scheme => { Palette.color-scheme = root.scheme; }
 
     Timer {
         interval: 150ms;
@@ -67,30 +58,37 @@ export component AppWindow inherits Window {
 
     HorizontalLayout {
         Rectangle {
-            width: 224px;
+            width: 248px;
             background: Theme.surface;
             VerticalLayout {
+                // Keeps the height of the entries from depending on itself.
+                y: 0px;
                 padding: Theme.space-m;
                 spacing: Theme.space-l;
                 HorizontalLayout {
                     padding-left: Theme.space-s;
                     padding-top: Theme.space-s;
                     spacing: Theme.space-m;
-                    Image { source: root.icon; width: 28px; height: 28px; accessible-role: none; }
-                    Text { text: root.title; color: Theme.text; font-size: Theme.font-section; font-weight: 600; vertical-alignment: center; }
+                    Image { source: root.icon; width: 34px; height: 34px; accessible-role: none; }
+                    Text { text: root.title; color: Theme.text; font-size: Theme.font-title; font-weight: 600; vertical-alignment: center; }
                 }
                 VerticalLayout {
                     accessible-role: tab-list;
                     accessible-label: @tr("Areas");
-                    accessible-item-count: root.entries.length;
+                    accessible-item-count: Categories.all.length;
                     spacing: 2px;
                     alignment: start;
-                    for entry[i] in root.entries: NavItem {
+                    for entry[i] in Categories.all: NavItem {
+                        // All of them fit even into the smallest window.
+                        height: clamp((root.height - 90px) / Categories.all.length - 2px, 34px, 46px);
                         index: i;
                         text: entry.text;
                         icon: entry.icon;
+                        tone: entry.tone;
                         selected: AppState.page == entry.page;
-                        clicked => { AppState.page = entry.page; }
+                        locked: AppState.locked[i];
+                        clicked => { if (!AppState.locked[i]) { AppState.page = entry.page; } }
+                        lock-gesture => { AppState.toggle-lock(i); }
                     }
                 }
             }
@@ -105,6 +103,7 @@ export component AppWindow inherits Window {
             if AppState.page == Page.applications: LeftoversPage { width: 100%; height: 100%; }
             if AppState.page == Page.startup: StartupPage { width: 100%; height: 100%; }
             if AppState.page == Page.privacy: PrivacyPage { width: 100%; height: 100%; }
+            if AppState.page == Page.tweaks: TweaksPage { width: 100%; height: 100%; }
             if AppState.page == Page.system: SystemPage { width: 100%; height: 100%; }
             if AppState.page == Page.settings: SettingsPage { width: 100%; height: 100%; }
         }

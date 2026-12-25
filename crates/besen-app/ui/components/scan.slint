@@ -1,67 +1,55 @@
 import { ListView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { AppState, AreaRow, GroupRow, ItemRow, ScanState, ScanView } from "../state.slint";
-import { Button, CheckBox, CheckMark, Pressable } from "controls.slint";
+import { Button, CheckMark, Pressable } from "controls.slint";
 import { Card, Notice, PageFrame } from "surfaces.slint";
 
-component GroupBody inherits Pressable {
-    in property <GroupRow> group;
-    enabled: root.group.openable;
-    ring-outset: Theme.space-s;
-    accessible-role: button;
-    accessible-label: root.group.name + ", " + root.group.size;
-    accessible-description: root.group.note;
-    accessible-enabled: root.enabled;
-    accessible-action-default => { root.clicked(); }
-    HorizontalLayout {
-        spacing: Theme.space-l;
-        VerticalLayout {
-            spacing: Theme.space-xs;
-            horizontal-stretch: 1;
-            Text { text: root.group.name; color: Theme.text; font-size: Theme.font-body; font-weight: 600; overflow: elide; accessible-role: none; }
-            Text { text: root.group.description; color: Theme.text-muted; font-size: Theme.font-small; wrap: word-wrap; accessible-role: none; }
-            Text { text: root.group.note; color: root.group.attention ? Theme.warning : Theme.text-muted; font-size: Theme.font-small; wrap: word-wrap; accessible-role: none; }
-        }
-        VerticalLayout {
-            alignment: center;
-            spacing: Theme.space-xs;
-            Text { text: root.group.size; color: Theme.text; font-size: Theme.font-section; font-weight: 600; horizontal-alignment: right; accessible-role: none; }
-            if root.enabled: Text { text: @tr("Details"); color: root.hovered ? Theme.accent-hover : Theme.accent; font-size: Theme.font-small; horizontal-alignment: right; accessible-role: none; }
-        }
-    }
-}
-
-component GroupCard {
+// A click anywhere selects the group. Only the button leads to the details.
+component GroupCard inherits Pressable {
     in property <GroupRow> group;
     callback opened();
-    callback toggled();
-    callback focused();
+    enabled: root.group.selectable;
+    radius: Theme.radius-surface;
+    accessible-role: checkbox;
+    accessible-label: root.group.name + ", " + root.group.size;
+    accessible-description: (root.group.partial && !root.group.checked ? @tr("Partly selected") + ". " : "") + root.group.note;
+    accessible-checkable: root.enabled;
+    accessible-checked: root.group.checked;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { root.clicked(); }
     Rectangle {
         background: Theme.surface;
         border-radius: Theme.radius-surface;
-        border-width: 1px;
-        border-color: Theme.border;
+        border-width: root.group.checked || root.group.partial ? 2px : 1px;
+        border-color: root.group.checked || root.group.partial ? Theme.accent : root.hovered ? Theme.text-muted : Theme.border;
     }
     HorizontalLayout {
         padding: Theme.space-l;
-        padding-left: Theme.space-s;
-        spacing: Theme.space-m;
+        spacing: Theme.space-l;
         VerticalLayout {
             alignment: center;
-            width: 34px;
-            if root.group.selectable: CheckBox {
-                label: @tr("Select {}", root.group.name);
-                checked: root.group.checked;
-                partial: root.group.partial;
-                clicked => { root.toggled(); }
+            width: 26px;
+            if root.enabled: CheckMark { checked: root.group.checked; partial: root.group.partial; }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: Theme.space-xs;
+            horizontal-stretch: 1;
+            Text { text: root.group.name; color: root.enabled ? Theme.text : Theme.text-muted; font-size: Theme.font-section; font-weight: 600; overflow: elide; accessible-role: none; }
+            Text { text: root.group.description; color: Theme.text-muted; font-size: Theme.font-small; wrap: word-wrap; accessible-role: none; }
+            // How many files there are is part of the details.
+            if !root.enabled || root.group.attention: Text { text: root.group.note; color: root.group.attention ? Theme.warning : Theme.text-muted; font-size: Theme.font-small; wrap: word-wrap; accessible-role: none; }
+        }
+        Text { text: root.group.size; color: Theme.text; font-size: Theme.font-section; font-weight: 600; vertical-alignment: center; accessible-role: none; }
+        VerticalLayout {
+            alignment: center;
+            width: 112px;
+            if root.group.openable: Button {
+                text: @tr("Details");
+                accessible-label: @tr("Details of {}", root.group.name);
+                clicked => { root.opened(); }
                 focused => { root.focused(); }
             }
-        }
-        GroupBody {
-            group: root.group;
-            horizontal-stretch: 1;
-            clicked => { root.opened(); }
-            focused => { root.focused(); }
         }
     }
 }
@@ -71,7 +59,7 @@ component ItemLine inherits Pressable {
     in property <bool> selectable;
     // Set while the arrow keys are on this row.
     in property <bool> wants-focus;
-    height: 52px;
+    height: 58px;
     ring-always: root.wants-focus;
     accessible-role: checkbox;
     accessible-label: root.item.name + ", " + root.item.size + ", " + root.item.detail;
@@ -103,7 +91,7 @@ component GroupDetails {
     in property <GroupRow> group;
     callback back();
     callback toggle(int);
-    property <length> row-height: 52px;
+    property <length> row-height: 58px;
     property <int> current: 0;
     property <bool> by-keyboard;
     accessible-role: tab-panel;
@@ -145,6 +133,7 @@ component GroupDetails {
                 Text { text: root.group.size; color: Theme.text; font-size: Theme.font-title; font-weight: 600; }
             }
             Text { text: root.group.effect; color: Theme.text-muted; font-size: Theme.font-body; wrap: word-wrap; }
+            if root.group.note != "": Text { text: root.group.note; color: Theme.text-muted; font-size: Theme.font-small; wrap: word-wrap; }
             if root.group.skipped != "": Text { text: root.group.skipped; color: Theme.text-muted; font-size: Theme.font-small; wrap: word-wrap; }
             Rectangle {
                 vertical-stretch: 1;
@@ -281,22 +270,22 @@ export component ScanPage {
         if root.view.state == ScanState.cleaned && root.view.areas.length > 0: Card {
             AreaList { areas: root.view.areas; }
         }
+        if root.view.state == ScanState.done: VerticalLayout {
+            spacing: Theme.space-s;
+            for group[i] in root.view.groups: card := GroupCard {
+                group: group;
+                opened => { root.opened = i; }
+                clicked => { root.toggle-group(i); }
+                focused => { frame.reveal(card.absolute-position.y, card.height); }
+            }
+            if root.view.missing != "": Text { text: root.view.missing; color: Theme.text-muted; font-size: Theme.font-small; wrap: word-wrap; }
+        }
         if root.view.state == ScanState.done && root.view.admin-hint != "": Card {
             Text { text: root.view.admin-hint; color: Theme.text-muted; font-size: Theme.font-body; wrap: word-wrap; }
             if root.view.admin-available: HorizontalLayout {
                 alignment: start;
                 Button { text: @tr("Search with administrator rights"); clicked => { root.opened = -1; root.admin-clicked(); } }
             }
-        }
-        if root.view.state == ScanState.done: VerticalLayout {
-            spacing: Theme.space-s;
-            for group[i] in root.view.groups: card := GroupCard {
-                group: group;
-                opened => { root.opened = i; }
-                toggled => { root.toggle-group(i); }
-                focused => { frame.reveal(card.absolute-position.y, card.height); }
-            }
-            if root.view.missing != "": Text { text: root.view.missing; color: Theme.text-muted; font-size: Theme.font-small; wrap: word-wrap; }
         }
     }
 }

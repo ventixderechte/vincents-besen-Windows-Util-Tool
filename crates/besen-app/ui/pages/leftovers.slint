@@ -9,6 +9,7 @@ component FolderLine inherits Rectangle {
     callback show();
     // The button got the keyboard focus and must be visible.
     callback focused();
+    property <bool> open;
     if !root.first: Rectangle { y: 0px; height: 1px; background: Theme.border; }
     HorizontalLayout {
         padding-top: Theme.space-m;
@@ -25,12 +26,19 @@ component FolderLine inherits Rectangle {
                 Text { text: root.entry.size; color: Theme.text; font-size: Theme.font-body; accessible-role: none; }
             }
             Text { text: root.entry.detail; color: Theme.text-muted; font-size: Theme.font-small; overflow: elide; accessible-role: none; }
-            Text { text: root.entry.path; color: Theme.text-muted; font-size: Theme.font-small; wrap: char-wrap; accessible-role: none; }
+            if root.open: Text { text: root.entry.path; color: Theme.text-muted; font-size: Theme.font-small; wrap: char-wrap; accessible-role: none; }
         }
         VerticalLayout {
-            width: 80px;
+            width: 110px;
             alignment: center;
+            spacing: Theme.space-s;
             Button {
+                text: root.open ? @tr("Less") : @tr("Details");
+                accessible-label: @tr("Details of {}", root.entry.name);
+                clicked => { root.open = !root.open; }
+                focused => { root.focused(); }
+            }
+            if root.open: Button {
                 text: @tr("Show");
                 accessible-label: @tr("Show {} in Explorer", root.entry.name);
                 clicked => { root.show(); }

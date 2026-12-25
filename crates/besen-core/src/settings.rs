@@ -3,6 +3,7 @@
 use crate::{Error, Result, lang::Choice};
 use serde::{Deserialize, Serialize};
 use std::{
+    collections::BTreeSet,
     fs, io,
     path::{Path, PathBuf},
 };
@@ -16,6 +17,18 @@ pub struct Settings {
     /// Allows full file paths and debug events in the log.
     pub verbose_logging: bool,
     pub language: Choice,
+    pub appearance: Appearance,
+    /// Areas of the application that somebody has locked, by their internal names.
+    pub locked: BTreeSet<String>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Appearance {
+    #[default]
+    System,
+    Light,
+    Dark,
 }
 
 impl Default for Settings {
@@ -24,6 +37,8 @@ impl Default for Settings {
             schema_version: SCHEMA_VERSION,
             verbose_logging: false,
             language: Choice::System,
+            appearance: Appearance::System,
+            locked: BTreeSet::new(),
         }
     }
 }

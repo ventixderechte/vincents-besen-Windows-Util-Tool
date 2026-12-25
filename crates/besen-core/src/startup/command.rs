@@ -25,7 +25,7 @@ pub(super) fn is_host(program: &Path) -> bool {
 
 /// The program that Windows would start. `exists` looks for files, `folders` are searched for
 /// names without a path. The result does not need to exist.
-pub(super) fn program(
+pub(crate) fn program(
     command: &str,
     folders: &[PathBuf],
     exists: &dyn Fn(&Path) -> bool,

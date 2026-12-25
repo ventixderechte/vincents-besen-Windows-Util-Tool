@@ -1,12 +1,17 @@
 use crate::{
     jobs,
     logging::LogHandle,
-    ui::{AppState, AppWindow},
+    ui::{AppState, AppWindow, Page, Theme},
 };
 use besen_core::lang::{Choice, t};
-use besen_core::{paths::AppPaths, settings::Settings, win};
-use slint::{ComponentHandle, Weak};
+use besen_core::{
+    paths::AppPaths,
+    settings::{Appearance, Settings},
+    win,
+};
+use slint::{ComponentHandle, ModelRc, VecModel, Weak};
 use std::{
+    collections::BTreeSet,
     path::Path,
     sync::{Arc, Mutex, PoisonError},
 };
@@ -18,6 +23,19 @@ pub fn connect(ui: &AppWindow, paths: AppPaths, initial: Settings, log: Option<L
         Choice::German => 1,
         Choice::English => 2,
     });
+    let system_dark = win::sysinfo::prefers_dark();
+    let is_dark = move |appearance| match appearance {
+        Appearance::System => system_dark,
+        Appearance::Light => false,
+        Appearance::Dark => true,
+    };
+    state.set_appearance(match initial.appearance {
+        Appearance::System => 0,
+        Appearance::Light => 1,
+        Appearance::Dark => 2,
+    });
+    ui.global::<Theme>().set_dark(is_dark(initial.appearance));
+    show_locks(ui, &initial.locked);
     state.set_verbose_logging(initial.verbose_logging);
     state.set_data_folder(paths.root.to_string_lossy().as_ref().into());
 
@@ -64,9 +82,40 @@ pub fn connect(ui: &AppWindow, paths: AppPaths, initial: Settings, log: Option<L
     state.on_set_verbose_logging(move |verbose| {
         // The switch shows the new state only after it has been saved.
         let change = move |settings: &mut Settings| settings.verbose_logging = verbose;
-        save(&weak, &settings, &file, change, move |ui| {
+        save(&weak, &settings, &file, change, move |ui, _| {
             ui.global::<AppState>().set_verbose_logging(verbose);
             ui.global::<AppState>().invoke_logging_changed(verbose);
+        });
+    });
+
+    let weak = ui.as_weak();
+    let (file, settings) = (paths.settings.clone(), saved.clone());
+    state.on_set_appearance(move |index| {
+        let appearance = match index {
+            1 => Appearance::Light,
+            2 => Appearance::Dark,
+            _ => Appearance::System,
+        };
+        let change = move |settings: &mut Settings| settings.appearance = appearance;
+        save(&weak, &settings, &file, change, move |ui, _| {
+            ui.global::<AppState>().set_appearance(index);
+            ui.global::<Theme>().set_dark(is_dark(appearance));
+        });
+    });
+
+    let weak = ui.as_weak();
+    let (file, settings) = (paths.settings.clone(), saved.clone());
+    state.on_toggle_lock(move |index| {
+        let Some(name) = lock_name(index) else {
+            return;
+        };
+        let change = move |settings: &mut Settings| {
+            if !settings.locked.remove(name) {
+                settings.locked.insert(name.to_owned());
+            }
+        };
+        save(&weak, &settings, &file, change, |ui, settings| {
+            show_locks(ui, &settings.locked);
         });
     });
 
@@ -78,7 +127,7 @@ pub fn connect(ui: &AppWindow, paths: AppPaths, initial: Settings, log: Option<L
             _ => Choice::System,
         };
         let change = move |settings: &mut Settings| settings.language = language;
-        save(&weak, &saved, &paths.settings, change, move |ui| {
+        save(&weak, &saved, &paths.settings, change, move |ui, _| {
             ui.global::<AppState>().set_language(index);
         });
     });
@@ -91,12 +140,45 @@ pub fn connect(ui: &AppWindow, paths: AppPaths, initial: Settings, log: Option<L
     });
 }
 
+/// The areas in the order of the navigation, see `Categories` in the user interface. The names are
+/// part of the settings file.
+const AREAS: [(&str, Page); 11] = [
+    ("overview", Page::Overview),
+    ("junk", Page::Junk),
+    ("browser", Page::Browser),
+    ("disk", Page::Disk),
+    ("duplicates", Page::Duplicates),
+    ("applications", Page::Applications),
+    ("startup", Page::Startup),
+    ("privacy", Page::Privacy),
+    ("tweaks", Page::Tweaks),
+    ("system", Page::System),
+    ("settings", Page::Settings),
+];
+
+/// The overview always stays open, because something has to be shown.
+fn lock_name(index: i32) -> Option<&'static str> {
+    let index = usize::try_from(index).ok().filter(|index| *index > 0)?;
+    AREAS.get(index).map(|(name, _)| *name)
+}
+
+fn show_locks(ui: &AppWindow, locked: &BTreeSet<String>) {
+    let is_locked = |name: &str| name != "overview" && locked.contains(name);
+    let locks: Vec<_> = AREAS.iter().map(|(name, _)| is_locked(name)).collect();
+    let state = ui.global::<AppState>();
+    let page = state.get_page();
+    if AREAS.iter().any(|(name, p)| *p == page && is_locked(name)) {
+        state.set_page(Page::Overview);
+    }
+    state.set_locked(ModelRc::new(VecModel::from(locks)));
+}
+
 fn save(
     ui: &Weak<AppWindow>,
     saved: &Arc<Mutex<Settings>>,
     path: &Path,
     change: impl FnOnce(&mut Settings) + Send + 'static,
-    done: impl FnOnce(&AppWindow) + Send + 'static,
+    done: impl FnOnce(&AppWindow, &Settings) + Send + 'static,
 ) {
     let (path, saved) = (path.to_owned(), saved.clone());
     let started = jobs::spawn(
@@ -108,17 +190,18 @@ fn save(
             let mut next = saved.clone();
             change(&mut next);
             next.save(&path)?;
-            *saved = next;
-            Ok::<_, besen_core::Error>(())
+            *saved = next.clone();
+            Ok::<_, besen_core::Error>(next)
         },
         move |ui, result| {
-            if let Ok(Ok(())) = result {
-                done(&ui);
-                notify(&ui, "");
-                return;
-            }
-            if let Ok(Err(error)) = result {
-                tracing::error!(%error, "settings could not be saved");
+            match result {
+                Ok(Ok(settings)) => {
+                    done(&ui, &settings);
+                    notify(&ui, "");
+                    return;
+                }
+                Ok(Err(error)) => tracing::error!(%error, "settings could not be saved"),
+                Err(jobs::Crashed) => {}
             }
             let problem = t(
                 "Die Einstellung konnte nicht gespeichert werden.",

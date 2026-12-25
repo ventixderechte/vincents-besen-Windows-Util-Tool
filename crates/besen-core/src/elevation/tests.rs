@@ -7,6 +7,7 @@ use crate::{
     clean::{CleanPlan, Group, Status, WorkerState},
     fsops::walk::{ScanControl, SkipReason},
     rules::{Rule, RuleSet},
+    tweaks::{Change, ConfirmedChanges, Host, Sandbox, Start},
     win::{
         elevate::Process,
         pipe::{Clients, PipeName, connect},
@@ -49,6 +50,10 @@ impl Fixture {
         }
     }
 
+    fn host(&self) -> Sandbox {
+        Sandbox(self.dir.path().join("tweaks.json"))
+    }
+
     fn exists(&self, path: &str) -> bool {
         self.dir.path().join(path).exists()
     }
@@ -64,7 +69,13 @@ impl Fixture {
             let worker = scope.spawn(|| {
                 let mut stream = connect(&name).unwrap();
                 let watchdog = Watchdog::start(self.limits, || {}).unwrap();
-                worker::serve(&mut stream, &self.rules, &self.folders, &watchdog)
+                worker::serve(
+                    &mut stream,
+                    &self.rules,
+                    &self.folders,
+                    &self.host(),
+                    &watchdog,
+                )
             });
             server.accept(Process::current().unwrap()).unwrap();
             let result = action(server);
@@ -391,4 +402,37 @@ fn a_redirected_parent_folder_is_not_searched() {
     });
     assert!(groups[1].items.is_empty());
     assert_eq!(groups[1].skipped[&SkipReason::Link], 1);
+}
+
+fn switch(id: &str) -> Change {
+    Change {
+        id: id.to_owned(),
+        on: true,
+    }
+}
+
+#[test]
+fn worker_switches_only_what_needs_its_rights() {
+    let fixture = Fixture::new();
+    let changes = ConfirmedChanges::new(vec![switch("service-fax"), switch("app-news")]);
+    let (failed, result) =
+        fixture.with_worker(|server| session::request_change(server, &changes).unwrap());
+    result.unwrap();
+    assert!(failed.is_empty());
+    let host = fixture.host();
+    assert_eq!(host.service("Fax").unwrap(), Some(Start::Disabled));
+    assert!(host.apps().unwrap().contains(&"Microsoft.BingNews".into()));
+}
+
+#[test]
+fn worker_refuses_foreign_changes() {
+    let fixture = Fixture::new();
+    for changes in [
+        vec![switch("service-fax"), switch("nope")],
+        vec![switch("service-fax"), switch("app-news")],
+        vec![switch("service-fax"), switch("service-fax")],
+    ] {
+        fixture.refuses(&[Request::Change(changes)]);
+        assert_eq!(fixture.host().service("Fax").unwrap(), Some(Start::Manual));
+    }
 }

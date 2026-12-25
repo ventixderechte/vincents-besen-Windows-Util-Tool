@@ -4,6 +4,7 @@ use crate::{
     lang::{self, Language},
 };
 use windows::{
+    UI::ViewManagement::{UIColorType, UISettings},
     Wdk::System::SystemServices::RtlGetVersion,
     Win32::{
         Foundation::{FILETIME, SYSTEMTIME},
@@ -61,6 +62,13 @@ fn date(t: &SYSTEMTIME) -> String {
         // Unambiguous for readers from all countries.
         Language::English => format!("{}-{:02}-{:02}", t.wYear, t.wMonth, t.wDay),
     }
+}
+
+/// Whether the user has chosen dark colors for apps. Windows documents this way of finding out:
+/// the text color is bright then.
+pub fn prefers_dark() -> bool {
+    let text = UISettings::new().and_then(|s| s.GetColorValue(UIColorType::Foreground));
+    text.is_ok_and(|c| 5 * u32::from(c.G) + 2 * u32::from(c.R) + u32::from(c.B) > 8 * 128)
 }
 
 /// Name of the display language that the user prefers, such as `de-DE`.

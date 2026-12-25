@@ -13,6 +13,8 @@ export component Pressable {
     out property <bool> hovered: touch.has-hover && root.enabled;
     out property <bool> pressed: touch.pressed;
     callback clicked();
+    // Ctrl+Alt and the right mouse button, or Ctrl+Alt+Enter.
+    callback lock-gesture();
     // Raised for keyboard focus only.
     callback focused();
     property <bool> show-ring;
@@ -27,6 +29,10 @@ export component Pressable {
         }
         focus-lost(reason) => { root.show-ring = false; }
         key-pressed(event) => {
+            if (event.text == Key.Return && event.modifiers.control && event.modifiers.alt) {
+                root.lock-gesture();
+                return accept;
+            }
             if (event.text == Key.Return || event.text == Key.Space) {
                 root.clicked();
                 return accept;
@@ -37,6 +43,11 @@ export component Pressable {
             enabled: root.enabled;
             mouse-cursor: pointer;
             clicked => { root.clicked(); }
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right && event.modifiers.control && event.modifiers.alt) {
+                    root.lock-gesture();
+                }
+            }
         }
     }
     @children
@@ -62,7 +73,7 @@ export component Button inherits Pressable {
     accessible-label: root.text;
     accessible-enabled: root.enabled;
     accessible-action-default => { root.clicked(); }
-    height: 34px;
+    height: Theme.control-height;
     horizontal-stretch: 0;
     Rectangle {
         border-radius: root.radius;
@@ -77,6 +88,7 @@ export component Button inherits Pressable {
                 text: root.text;
                 color: root.filled ? Theme.on-accent : root.enabled ? Theme.text : Theme.text-muted;
                 font-size: Theme.font-body;
+                horizontal-alignment: center;
                 vertical-alignment: center;
                 accessible-role: none;
             }
@@ -88,31 +100,39 @@ export component Button inherits Pressable {
 export component CheckMark {
     in property <bool> checked;
     in property <bool> partial;
-    width: 18px;
-    height: 18px;
+    width: 26px;
+    height: 26px;
     Rectangle {
-        border-radius: Theme.radius-control;
-        border-width: 1px;
+        border-radius: 7px;
+        border-width: 2px;
         border-color: root.checked || root.partial ? Theme.accent : Theme.text-muted;
         background: root.checked || root.partial ? Theme.accent : transparent;
-        if root.checked: Image { source: @image-url("../icons/check.svg"); width: 14px; height: 14px; colorize: Theme.on-accent; accessible-role: none; }
-        if root.partial && !root.checked: Rectangle { width: 8px; height: 2px; background: Theme.on-accent; }
+        if root.checked: Image { source: @image-url("../icons/check.svg"); width: 20px; height: 20px; colorize: Theme.on-accent; accessible-role: none; }
+        if root.partial && !root.checked: Rectangle { width: 12px; height: 3px; background: Theme.on-accent; }
     }
 }
 
-export component CheckBox inherits Pressable {
-    in property <string> label;
+// Only draws, like CheckMark.
+export component SwitchMark {
     in property <bool> checked;
-    in property <bool> partial;
-    accessible-role: checkbox;
-    accessible-label: root.label;
-    accessible-description: root.partial && !root.checked ? @tr("Partly selected") : "";
-    accessible-checkable: true;
-    accessible-checked: root.checked;
-    accessible-action-default => { root.clicked(); }
-    width: 34px;
-    height: 34px;
-    CheckMark { checked: root.checked; partial: root.partial; }
+    in property <color> tone: Theme.accent;
+    width: 52px;
+    height: 30px;
+    Rectangle {
+        border-radius: self.height / 2;
+        border-width: 1px;
+        border-color: root.checked ? root.tone : Theme.text-muted;
+        background: root.checked ? root.tone : transparent;
+        animate background { duration: Theme.motion; }
+        Rectangle {
+            x: root.checked ? parent.width - self.width - 5px : 5px;
+            width: 20px;
+            height: 20px;
+            border-radius: self.height / 2;
+            background: root.checked ? Theme.on-accent : Theme.text-muted;
+            animate x { duration: Theme.motion; easing: ease-out; }
+        }
+    }
 }
 
 export component Switch inherits Pressable {
@@ -137,23 +157,7 @@ export component Switch inherits Pressable {
         }
         VerticalLayout {
             alignment: center;
-            Rectangle {
-                width: 40px;
-                height: 22px;
-                border-radius: self.height / 2;
-                border-width: 1px;
-                border-color: root.checked ? Theme.accent : Theme.text-muted;
-                background: root.checked ? Theme.accent : transparent;
-                animate background { duration: Theme.motion; }
-                Rectangle {
-                    x: root.checked ? parent.width - self.width - 4px : 4px;
-                    width: 14px;
-                    height: 14px;
-                    border-radius: self.height / 2;
-                    background: root.checked ? Theme.on-accent : Theme.text-muted;
-                    animate x { duration: Theme.motion; easing: ease-out; }
-                }
-            }
+            SwitchMark { checked: root.checked; }
         }
     }
 }
@@ -167,7 +171,7 @@ export component Option inherits Pressable {
     accessible-checkable: true;
     accessible-checked: root.selected;
     accessible-action-default => { root.clicked(); }
-    height: 34px;
+    height: Theme.control-height;
     horizontal-stretch: 0;
     Rectangle {
         border-radius: root.radius;
@@ -185,18 +189,22 @@ export component Option inherits Pressable {
 export component NavItem inherits Pressable {
     in property <string> text;
     in property <image> icon;
+    in property <color> tone;
     in property <bool> selected;
+    in property <bool> locked;
     in property <int> index;
     accessible-role: tab;
     accessible-label: root.text;
+    accessible-description: root.locked ? @tr("Locked") : "";
+    accessible-enabled: !root.locked;
     accessible-item-selectable: true;
     accessible-item-selected: root.selected;
     accessible-item-index: root.index;
     accessible-action-default => { root.clicked(); }
-    height: 38px;
     Rectangle {
         border-radius: root.radius;
-        background: root.selected ? Theme.surface-raised : root.hovered ? Theme.surface-raised.with-alpha(0.5) : transparent;
+        background: root.selected ? Theme.surface-raised : root.hovered && !root.locked ? Theme.surface-raised.with-alpha(0.5) : transparent;
+        opacity: root.locked ? 0.5 : 1;
         HorizontalLayout {
             padding-left: Theme.space-m;
             padding-right: Theme.space-m;
@@ -205,21 +213,25 @@ export component NavItem inherits Pressable {
                 alignment: center;
                 Image {
                     source: root.icon;
-                    width: 18px;
-                    height: 18px;
-                    colorize: root.selected ? Theme.accent : Theme.text-muted;
+                    width: 22px;
+                    height: 22px;
+                    colorize: root.tone;
                     accessible-role: none;
                 }
             }
             Text {
                 text: root.text;
-                color: root.selected ? Theme.text : Theme.text-muted;
+                color: Theme.text;
                 font-size: Theme.font-body;
                 font-weight: root.selected ? 600 : 400;
                 vertical-alignment: center;
                 horizontal-stretch: 1;
                 overflow: elide;
                 accessible-role: none;
+            }
+            if root.locked: VerticalLayout {
+                alignment: center;
+                Image { source: @image-url("../icons/lock.svg"); width: 18px; height: 18px; colorize: Theme.text; accessible-role: none; }
             }
         }
     }

@@ -1,0 +1,21 @@
+import { Theme } from "../theme.slint";
+import { Page } from "../state.slint";
+
+export struct Category { page: Page, text: string, hint: string, icon: image, tone: color }
+
+// The areas in the order of the navigation. Rust uses the same order for the locks.
+export global Categories {
+    out property <[Category]> all: [
+        { page: Page.overview, text: @tr("Overview"), hint: "", icon: @image-url("../icons/overview.svg"), tone: Theme.grey },
+        { page: Page.junk, text: @tr("Junk files"), hint: @tr("Free up space"), icon: @image-url("../icons/junk.svg"), tone: Theme.teal },
+        { page: Page.browser, text: @tr("Browsers"), hint: @tr("Clear the cache of your browsers"), icon: @image-url("../icons/browser.svg"), tone: Theme.blue },
+        { page: Page.disk, text: @tr("Disk usage"), hint: @tr("See what takes up the space"), icon: @image-url("../icons/disk.svg"), tone: Theme.violet },
+        { page: Page.duplicates, text: @tr("Duplicates"), hint: @tr("Find files you have twice"), icon: @image-url("../icons/duplicates.svg"), tone: Theme.amber },
+        { page: Page.applications, text: @tr("Leftovers"), hint: @tr("What removed programs left behind"), icon: @image-url("../icons/applications.svg"), tone: Theme.orange },
+        { page: Page.startup, text: @tr("Startup"), hint: @tr("What starts with Windows"), icon: @image-url("../icons/startup.svg"), tone: Theme.green },
+        { page: Page.privacy, text: @tr("Privacy"), hint: @tr("Clear recently used files"), icon: @image-url("../icons/privacy.svg"), tone: Theme.pink },
+        { page: Page.tweaks, text: @tr("Tweaks"), hint: @tr("Calm down Windows and tune it for games"), icon: @image-url("../icons/tweaks.svg"), tone: Theme.red },
+        { page: Page.system, text: @tr("System"), hint: @tr("What is inside your computer"), icon: @image-url("../icons/system.svg"), tone: Theme.grey },
+        { page: Page.settings, text: @tr("Settings"), hint: "", icon: @image-url("../icons/settings.svg"), tone: Theme.grey },
+    ];
+}

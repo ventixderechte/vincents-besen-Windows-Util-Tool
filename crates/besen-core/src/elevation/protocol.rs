@@ -1,14 +1,14 @@
 //! Messages between the application and the elevated worker: JSON with a length in front.
 
 use super::ElevationError;
-use crate::{clean::Status, fsops::walk::SkipReason};
+use crate::{clean::Status, fsops::walk::SkipReason, tweaks::Change};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::{
     collections::BTreeMap,
     io::{Read, Write},
 };
 
-/// Rule ids and item numbers. This is all that can influence the worker.
+/// Rule ids, item numbers and ids of built-in tweaks. This is all that can influence the worker.
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum Request {
@@ -19,6 +19,8 @@ pub enum Request {
     Clean {
         selection: Vec<Vec<usize>>,
     },
+    /// Instead of a search: switches settings of Windows. The user has confirmed them.
+    Change(Vec<Change>),
     /// Answers to [`Response::Progress`].
     Continue,
     Stop,
@@ -26,9 +28,15 @@ pub enum Request {
 
 #[derive(Debug, Serialize, Deserialize)]
 pub enum Response {
-    Progress { files: u64 },
+    Progress {
+        files: u64,
+    },
     Found(Vec<FoundGroup>),
     Cleaned(Vec<CleanedArea>),
+    /// Ids of the settings that could not be changed.
+    Changed {
+        failed: Vec<String>,
+    },
     Cancelled,
 }
 

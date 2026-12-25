@@ -85,9 +85,6 @@ msgstr "Ausführliches Protokoll"
 msgid "Details"
 msgstr "Details"
 
-msgid "Disk space on this computer"
-msgstr "Speicherplatz auf diesem Computer"
-
 msgid "Disk usage"
 msgstr "Speicheranalyse"
 
@@ -235,9 +232,6 @@ msgstr "Sucht Ordner, die entfernte Programme vielleicht zurückgelassen haben. 
 msgid "Searches for temporary files, recycle bin contents, crash dumps and graphics caches."
 msgstr "Sucht nach temporären Dateien, Papierkorb-Inhalten, Absturzabbildern und Grafik-Caches."
 
-msgid "Select {}"
-msgstr "{} auswählen"
-
 msgid "Services and drivers."
 msgstr "Dienste und Treiber."
 
@@ -318,3 +312,162 @@ msgstr "{} frei"
 
 msgid "{}, used"
 msgstr "{}, belegt"
+
+msgid "Locked"
+msgstr "Gesperrt"
+
+msgid "What would you like to do?"
+msgstr "Was möchtest du tun?"
+
+msgid "Nothing is deleted or changed before you confirm it."
+msgstr "Es wird nichts gelöscht oder geändert, bevor du es bestätigst."
+
+msgid "Free up space"
+msgstr "Platz schaffen"
+
+msgid "Clear the cache of your browsers"
+msgstr "Zwischenspeicher der Browser leeren"
+
+msgid "See what takes up the space"
+msgstr "Sehen, was den Platz belegt"
+
+msgid "Find files you have twice"
+msgstr "Doppelte Dateien finden"
+
+msgid "What removed programs left behind"
+msgstr "Was alte Programme übrig ließen"
+
+msgid "What starts with Windows"
+msgstr "Was mit Windows startet"
+
+msgid "Clear recently used files"
+msgstr "Zuletzt benutzte Dateien leeren"
+
+msgid "Calm down Windows and tune it for games"
+msgstr "Windows entrümpeln und fit fürs Spielen machen"
+
+msgid "What is inside your computer"
+msgstr "Was in deinem Computer steckt"
+
+msgid "Details of {}"
+msgstr "Details zu {}"
+
+msgid "Less"
+msgstr "Weniger"
+
+msgid "Appearance"
+msgstr "Aussehen"
+
+msgid "Light"
+msgstr "Hell"
+
+msgid "Dark"
+msgstr "Dunkel"
+
+msgid "Tweaks"
+msgstr "Tweaks"
+
+msgid "Changed"
+msgstr "Geändert"
+
+msgid "Change these settings?"
+msgstr "Diese Einstellungen ändern?"
+
+msgid "Removed apps lose their data on this computer. You can get the apps back in the Microsoft Store, but not the data."
+msgstr "Entfernte Apps verlieren ihre Daten auf diesem Computer. Die Apps bekommst du im Microsoft Store wieder, die Daten nicht."
+
+msgid "Apply"
+msgstr "Anwenden"
+
+msgid "Apply …"
+msgstr "Anwenden …"
+
+msgid "Discard"
+msgstr "Verwerfen"
+
+msgid "Reading the settings of Windows …"
+msgstr "Einstellungen von Windows werden gelesen …"
+
+msgid "Windows is being changed. This can take a minute …"
+msgstr "Windows wird umgestellt. Das kann eine Minute dauern …"
+
+msgid "Select recommended"
+msgstr "Empfohlenes auswählen"
+
+msgid "Select everything for gaming"
+msgstr "Alles fürs Spielen auswählen"
+
+msgid "Calms down Windows, frees it from ballast and tunes it for games. Switch something off again, and the default of Windows applies."
+msgstr "Macht Windows ruhiger, wirft Ballast ab und macht es fit fürs Spielen. Schaltest du etwas wieder aus, gilt der Standard von Windows."
+
+msgid "Kinds of tweaks"
+msgstr "Arten von Tweaks"
+
+msgid "Service scanner"
+msgstr "Dienste-Scanner"
+
+msgid "What uses power?"
+msgstr "Was zieht Leistung?"
+
+msgid "Data"
+msgstr "Daten"
+
+msgid "Turned off, ends with the next restart"
+msgstr "Abgeschaltet, endet mit dem nächsten Neustart"
+
+msgid "Selected for turning off"
+msgstr "Zum Abschalten vorgemerkt"
+
+msgid "Name in Windows: {}"
+msgstr "Name in Windows: {}"
+
+msgid "Undo"
+msgstr "Rückgängig"
+
+msgid "Turn off"
+msgstr "Abschalten"
+
+msgid "Do not turn off {}"
+msgstr "{} doch nicht abschalten"
+
+msgid "Select {} for turning off"
+msgstr "{} zum Abschalten vormerken"
+
+msgid "Which services use power?"
+msgstr "Welche Dienste ziehen Leistung?"
+
+msgid "Measuring for five seconds, then checking who made the services. Best leave the computer alone for a moment …"
+msgstr "Misst fünf Sekunden lang und prüft dann, von wem die Dienste stammen. Lass den Computer solange am besten in Ruhe …"
+
+msgid "Services are small programs that run in the background without a window. The scanner measures what each of them uses right now. It changes nothing."
+msgstr "Dienste sind kleine Programme, die ohne Fenster im Hintergrund laufen. Der Scanner misst, was jeder davon gerade verbraucht. Er ändert nichts."
+
+msgid "Scan again"
+msgstr "Erneut scannen"
+
+msgid "Scan services"
+msgstr "Dienste scannen"
+
+msgid "Open Windows services"
+msgstr "Windows-Dienste öffnen"
+
+msgid "Which services to show"
+msgstr "Welche Dienste gezeigt werden"
+
+msgid "Standing out ({})"
+msgstr "Auffällig ({})"
+
+msgid "Dispensable ({})"
+msgstr "Verzichtbar ({})"
+
+msgid "Of programs ({})"
+msgstr "Von Programmen ({})"
+
+msgid "All ({})"
+msgstr "Alle ({})"
+
+msgid "No service of this kind is running."
+msgstr "Kein solcher Dienst läuft."
+
+msgid "Services"
+msgstr "Dienste"

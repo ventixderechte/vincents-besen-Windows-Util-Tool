@@ -13,6 +13,7 @@ use crate::{
     fsops::{is_same, protect::Protection, walk::ScanControl},
     paths::KnownFolders,
     rules::{Rule, RuleSet, Scope},
+    tweaks::{self, Host},
     win::{
         elevate,
         pipe::{self, PipeName},
@@ -29,7 +30,8 @@ use std::{
 };
 
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(100);
-/// Serves one search and at most one cleanup, then returns. Call it first in `main`.
+
+/// Serves one search and at most one cleanup, or one change of settings, then returns. Call it first in `main`.
 ///
 /// # Errors
 /// Fails if the conditions for running elevated are not met or the application is gone.
@@ -41,7 +43,7 @@ pub fn run(pipe_name: &str) -> Result<(), ElevationError> {
     if installed_program()?.is_none() {
         return Err(ElevationError::NotInstalled);
     }
-    connect_and_serve(pipe_name, &folders()?)
+    connect_and_serve(pipe_name, &folders()?, &tweaks::Windows)
 }
 
 /// Works on an artificial drive and without administrator rights.
@@ -50,10 +52,15 @@ pub fn run(pipe_name: &str) -> Result<(), ElevationError> {
 /// Fails if the application is gone.
 #[cfg(debug_assertions)]
 pub fn run_in_sandbox(pipe_name: &str, folders: &KnownFolders) -> Result<(), ElevationError> {
-    connect_and_serve(pipe_name, folders)
+    let host = tweaks::Sandbox(folders.program_data.join("tweaks.json"));
+    connect_and_serve(pipe_name, folders, &host)
 }
 
-fn connect_and_serve(pipe_name: &str, folders: &KnownFolders) -> Result<(), ElevationError> {
+fn connect_and_serve(
+    pipe_name: &str,
+    folders: &KnownFolders,
+    host: &dyn Host,
+) -> Result<(), ElevationError> {
     let name = PipeName::parse(pipe_name).ok_or(ElevationError::Protocol)?;
     let mut stream = pipe::connect(&name)?;
     // Only the same installed program may give orders.
@@ -63,20 +70,28 @@ fn connect_and_serve(pipe_name: &str, folders: &KnownFolders) -> Result<(), Elev
     }
     let rules = RuleSet::built_in().map_err(|_| ElevationError::Protocol)?;
     let watchdog = Watchdog::start(LIMITS, || std::process::exit(1))?;
-    serve(&mut stream, &rules.rules, folders, &watchdog)
+    serve(&mut stream, &rules.rules, folders, host, &watchdog)
 }
 
-/// The order is fixed: one search, then at most one cleanup of what it has found.
+/// The order is fixed: one search, then at most one cleanup of what it has found. Or a single
+/// change of settings.
 pub(super) fn serve(
     stream: &mut (impl Read + Write),
     rules: &[Rule],
     folders: &KnownFolders,
+    host: &dyn Host,
     watchdog: &Watchdog,
 ) -> Result<(), ElevationError> {
     let answer = watchdog.limits.answer;
     let first = watchdog.guard(answer, None, || receive(stream, REQUEST_LIMIT))?;
-    let Request::Search { rules: ids } = first else {
-        return Err(ElevationError::Protocol);
+    let ids = match first {
+        Request::Search { rules } => rules,
+        Request::Change(changes) => {
+            let changes = tweaks::resolve(&changes, true).ok_or(ElevationError::Protocol)?;
+            let failed = watchdog.guard(answer, None, || tweaks::apply(host, &changes));
+            return watchdog.guard(answer, None, || send(stream, &Response::Changed { failed }));
+        }
+        _ => return Err(ElevationError::Protocol),
     };
     let rules = machine_rules(rules, &ids).ok_or(ElevationError::Protocol)?;
     let control = Arc::new(ScanControl::default());

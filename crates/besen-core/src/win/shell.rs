@@ -167,7 +167,25 @@ pub fn open_startup_settings() -> Result<()> {
     open(h!("ms-settings:startupapps"))
 }
 
+/// Opens the list of services that comes with Windows. Windows may ask for permission first. Call
+/// it from a worker thread.
+///
+/// # Errors
+/// Fails if the shell refuses or the user declines.
+pub fn open_service_manager() -> Result<()> {
+    let folder = super::elevate::system_folder()?;
+    let list = format!("\"{}\"", folder.join("services.msc").display());
+    run(
+        &HSTRING::from(folder.join("mmc.exe").as_path()),
+        &HSTRING::from(list),
+    )
+}
+
 fn open(file: &HSTRING) -> Result<()> {
+    run(file, &HSTRING::new())
+}
+
+fn run(file: &HSTRING, arguments: &HSTRING) -> Result<()> {
     let _com = Com::new()?;
     // SAFETY: all strings are NUL-terminated and outlive the call.
     let code = unsafe {
@@ -175,7 +193,7 @@ fn open(file: &HSTRING) -> Result<()> {
             None,
             w!("open"),
             file,
-            PCWSTR::null(),
+            arguments,
             PCWSTR::null(),
             SW_SHOWNORMAL,
         )

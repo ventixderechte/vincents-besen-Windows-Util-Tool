@@ -14,10 +14,12 @@ pub mod leftovers;
 pub mod paths;
 pub mod privacy;
 pub mod rules;
+pub mod services;
 pub mod settings;
 pub mod startup;
 mod store;
 pub mod system;
+pub mod tweaks;
 
 /// Safe wrappers around Windows APIs. The only module that may use `unsafe`.
 #[allow(unsafe_code)]

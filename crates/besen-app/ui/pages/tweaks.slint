@@ -1,0 +1,299 @@
+import { Theme } from "../theme.slint";
+import { AppState, TweakIcon, TweakKind, TweakRow, TweakSection, TweakState } from "../state.slint";
+import { Button, CheckMark, Pressable, SwitchMark } from "../components/controls.slint";
+import { AreaList } from "../components/scan.slint";
+import { Card, Meter, Notice, PageFrame } from "../components/surfaces.slint";
+import { ServiceScanner } from "services.slint";
+
+global Look {
+    pure public function tone(kind: TweakKind) -> color {
+        if (kind == TweakKind.screen) { return Theme.blue; }
+        if (kind == TweakKind.privacy) { return Theme.pink; }
+        if (kind == TweakKind.gaming) { return Theme.red; }
+        if (kind == TweakKind.services) { return Theme.orange; }
+        return Theme.violet;
+    }
+    pure public function symbol(kind: TweakKind) -> TweakIcon {
+        if (kind == TweakKind.screen) { return TweakIcon.news; }
+        if (kind == TweakKind.privacy) { return TweakIcon.eye; }
+        if (kind == TweakKind.gaming) { return TweakIcon.gamepad; }
+        if (kind == TweakKind.services) { return TweakIcon.gear; }
+        return TweakIcon.box;
+    }
+    pure public function picture(icon: TweakIcon) -> image {
+        if (icon == TweakIcon.news) { return @image-url("../icons/news.svg"); }
+        if (icon == TweakIcon.picture) { return @image-url("../icons/picture.svg"); }
+        if (icon == TweakIcon.globe) { return @image-url("../icons/globe.svg"); }
+        if (icon == TweakIcon.list) { return @image-url("../icons/list.svg"); }
+        if (icon == TweakIcon.chat) { return @image-url("../icons/chat.svg"); }
+        if (icon == TweakIcon.tag) { return @image-url("../icons/tag.svg"); }
+        if (icon == TweakIcon.clock) { return @image-url("../icons/clock.svg"); }
+        if (icon == TweakIcon.download) { return @image-url("../icons/download.svg"); }
+        if (icon == TweakIcon.camera) { return @image-url("../icons/camera.svg"); }
+        if (icon == TweakIcon.mouse) { return @image-url("../icons/mouse.svg"); }
+        if (icon == TweakIcon.gauge) { return @image-url("../icons/gauge.svg"); }
+        if (icon == TweakIcon.record) { return @image-url("../icons/record.svg"); }
+        if (icon == TweakIcon.eye) { return @image-url("../icons/eye.svg"); }
+        if (icon == TweakIcon.map) { return @image-url("../icons/map.svg"); }
+        if (icon == TweakIcon.printer) { return @image-url("../icons/printer.svg"); }
+        if (icon == TweakIcon.music) { return @image-url("../icons/music.svg"); }
+        if (icon == TweakIcon.wallet) { return @image-url("../icons/wallet.svg"); }
+        if (icon == TweakIcon.link) { return @image-url("../icons/link.svg"); }
+        if (icon == TweakIcon.gear) { return @image-url("../icons/gear.svg"); }
+        if (icon == TweakIcon.gamepad) { return @image-url("../icons/gamepad.svg"); }
+        return @image-url("../icons/box.svg");
+    }
+}
+
+component Badge {
+    in property <image> icon;
+    in property <color> tone;
+    in property <bool> strong;
+    width: 44px;
+    height: 44px;
+    Rectangle {
+        border-radius: Theme.radius-control;
+        background: root.strong ? root.tone : root.tone.with-alpha(0.16);
+        animate background { duration: Theme.motion; }
+        Image { source: root.icon; width: 26px; height: 26px; colorize: root.strong ? Theme.on-accent : root.tone; accessible-role: none; }
+    }
+}
+
+component Tab inherits Pressable {
+    in property <string> text;
+    in property <string> hint;
+    in property <image> icon;
+    in property <color> tone;
+    in property <bool> selected;
+    in property <int> index;
+    radius: Theme.radius-surface;
+    accessible-role: tab;
+    accessible-label: root.text;
+    accessible-description: root.hint;
+    accessible-item-selectable: true;
+    accessible-item-selected: root.selected;
+    accessible-item-index: root.index;
+    accessible-action-default => { root.clicked(); }
+    height: 68px;
+    horizontal-stretch: 1;
+    preferred-width: 0px;
+    min-width: 0px;
+    Rectangle {
+        border-radius: root.radius;
+        border-width: root.selected ? 2px : 1px;
+        border-color: root.selected || root.hovered ? root.tone : Theme.border;
+        background: Theme.surface;
+        Rectangle { border-radius: root.radius; background: root.tone.with-alpha(root.selected ? 0.12 : 0); }
+        HorizontalLayout {
+            padding: Theme.space-m;
+            spacing: Theme.space-m;
+            VerticalLayout {
+                alignment: center;
+                Badge { icon: root.icon; tone: root.tone; strong: root.selected; }
+            }
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                Text { text: root.text; color: Theme.text; font-size: Theme.font-body; font-weight: 600; overflow: elide; accessible-role: none; }
+                Text { text: root.hint; color: Theme.text-muted; font-size: Theme.font-small; overflow: elide; accessible-role: none; }
+            }
+        }
+    }
+}
+
+component TweakCard inherits Pressable {
+    in property <TweakRow> entry;
+    in property <color> tone;
+    enabled: root.entry.enabled;
+    radius: Theme.radius-surface;
+    accessible-role: checkbox;
+    accessible-label: root.entry.name;
+    accessible-description: root.entry.effect;
+    accessible-checkable: true;
+    accessible-checked: root.entry.checked;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { root.clicked(); }
+    horizontal-stretch: 1;
+    preferred-width: 0px;
+    min-width: 0px;
+    Rectangle {
+        border-radius: root.radius;
+        border-width: root.entry.checked ? 2px : 1px;
+        border-color: root.entry.checked || root.hovered ? root.tone : Theme.border;
+        background: Theme.surface;
+        opacity: root.enabled ? 1 : 0.55;
+        Rectangle {
+            border-radius: root.radius;
+            background: root.tone.with-alpha(root.entry.checked ? 0.08 : 0);
+            animate background { duration: Theme.motion; }
+        }
+        VerticalLayout {
+            padding: Theme.space-l;
+            spacing: Theme.space-m;
+            HorizontalLayout {
+                spacing: Theme.space-m;
+                Badge { icon: Look.picture(root.entry.icon); tone: root.tone; strong: root.entry.checked; }
+                Text {
+                    text: root.entry.checked != root.entry.on ? @tr("Changed") : "";
+                    color: Theme.accent;
+                    font-size: Theme.font-small;
+                    font-weight: 600;
+                    horizontal-stretch: 1;
+                    horizontal-alignment: right;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+                VerticalLayout {
+                    alignment: center;
+                    // A check mark, because an app is not switched on or off but goes away.
+                    if root.entry.removes: CheckMark { checked: root.entry.checked; }
+                    if !root.entry.removes: SwitchMark { checked: root.entry.checked; tone: root.tone; }
+                }
+            }
+            VerticalLayout {
+                spacing: 2px;
+                alignment: start;
+                Text { text: root.entry.name; color: Theme.text; font-size: Theme.font-body; font-weight: 600; wrap: word-wrap; accessible-role: none; }
+                Text { text: root.entry.effect; color: Theme.text-muted; font-size: Theme.font-small; wrap: word-wrap; accessible-role: none; }
+            }
+        }
+    }
+}
+
+component TweakGrid {
+    in property <TweakSection> section;
+    in property <int> columns;
+    callback reveal(length, length);
+    VerticalLayout {
+        spacing: Theme.space-m;
+        if root.section.note != "": Text { text: root.section.note; color: Theme.text-muted; font-size: Theme.font-small; wrap: word-wrap; }
+        if root.section.kind == TweakKind.gaming: HorizontalLayout {
+            alignment: start;
+            Button { text: @tr("Select everything for gaming"); clicked => { AppState.select-gaming(); } }
+        }
+        for line in ceil(root.section.rows.length / root.columns): HorizontalLayout {
+            spacing: Theme.space-m;
+            for column in root.columns: VerticalLayout {
+                property <int> index: line * root.columns + column;
+                horizontal-stretch: 1;
+                preferred-width: 0px;
+                min-width: 0px;
+                // The last line may have a gap.
+                if self.index < root.section.rows.length: card := TweakCard {
+                    entry: root.section.rows[index];
+                    tone: Look.tone(root.section.kind);
+                    clicked => { AppState.toggle-tweak(self.entry.id); }
+                    focused => { root.reveal(card.absolute-position.y, card.height); }
+                }
+            }
+        }
+    }
+}
+
+component Confirmation inherits PageFrame {
+    title: @tr("Change these settings?");
+    subtitle: AppState.tweaks.question;
+    escaped => { AppState.back-to-tweaks(); }
+    init => { cancel-button.focus(); }
+    if AppState.tweaks.removes: Notice { text: @tr("Removed apps lose their data on this computer. You can get the apps back in the Microsoft Store, but not the data."); }
+    HorizontalLayout {
+        alignment: start;
+        spacing: Theme.space-m;
+        cancel-button := Button { text: @tr("Cancel"); clicked => { AppState.back-to-tweaks(); } }
+        Button { text: @tr("Apply"); danger: AppState.tweaks.removes; primary: true; clicked => { AppState.confirm-tweaks(); } }
+    }
+    Card {
+        AreaList { areas: AppState.tweaks.areas; }
+    }
+}
+
+component Choice inherits PageFrame {
+    property <int> sections: AppState.tweaks.sections.length;
+    title: @tr("Tweaks");
+    subtitle: @tr("Calms down Windows, frees it from ballast and tunes it for games. Switch something off again, and the default of Windows applies.");
+    notice: AppState.notice;
+    if AppState.tweaks.result != "": Notice { text: AppState.tweaks.result; tone: Theme.accent; }
+    if AppState.tweaks.problem != "": Notice { text: AppState.tweaks.problem; }
+    if AppState.tweaks.state == TweakState.loading: Card {
+        Text { text: @tr("Reading the settings of Windows …"); color: Theme.text; font-size: Theme.font-body; }
+    }
+    if AppState.tweaks.state == TweakState.working: Card {
+        Text { text: @tr("Windows is being changed. This can take a minute …"); color: Theme.text; font-size: Theme.font-body; wrap: word-wrap; accessible-live-region: polite; }
+    }
+    if AppState.tweaks.state == TweakState.ready && AppState.tweak-tab < root.sections: Card {
+        HorizontalLayout {
+            spacing: Theme.space-xl;
+            VerticalLayout {
+                alignment: center;
+                spacing: Theme.space-s;
+                horizontal-stretch: 1;
+                Text { text: AppState.tweaks.progress-text; color: Theme.text; font-size: Theme.font-body; font-weight: 600; wrap: word-wrap; }
+                Meter { value: AppState.tweaks.progress; label: AppState.tweaks.progress-text; }
+            }
+            VerticalLayout {
+                alignment: center;
+                Button { text: @tr("Select recommended"); clicked => { AppState.select-recommended(); } }
+            }
+        }
+    }
+    if AppState.tweaks.state == TweakState.ready: VerticalLayout {
+        spacing: Theme.space-m;
+        accessible-role: tab-list;
+        accessible-label: @tr("Kinds of tweaks");
+        // The search for busy services comes after the sections.
+        for line in ceil((root.sections + 1) / 3): HorizontalLayout {
+            spacing: Theme.space-m;
+            for column in 3: VerticalLayout {
+                property <int> index: line * 3 + column;
+                horizontal-stretch: 1;
+                preferred-width: 0px;
+                min-width: 0px;
+                if self.index <= root.sections: tab := Tab {
+                    property <bool> scanner: index == root.sections;
+                    property <TweakSection> section: AppState.tweaks.sections[index];
+                    index: index;
+                    text: self.scanner ? @tr("Service scanner") : self.section.title;
+                    hint: self.scanner ? @tr("What uses power?") : self.section.active;
+                    icon: self.scanner ? @image-url("../icons/scan.svg") : Look.picture(Look.symbol(self.section.kind));
+                    tone: self.scanner ? Theme.teal : Look.tone(self.section.kind);
+                    selected: AppState.tweak-tab == index;
+                    clicked => { AppState.tweak-tab = index; }
+                    focused => { root.reveal(tab.absolute-position.y, tab.height); }
+                }
+            }
+        }
+    }
+    if AppState.tweaks.state == TweakState.ready && AppState.tweak-tab < root.sections: TweakGrid {
+        section: AppState.tweaks.sections[AppState.tweak-tab];
+        columns: root.width < 720px ? 1 : 2;
+        reveal(top, height) => { root.reveal(top, height); }
+    }
+    if AppState.tweaks.state == TweakState.ready && AppState.tweak-tab == root.sections: ServiceScanner {
+        reveal(top, height) => { root.reveal(top, height); }
+    }
+}
+
+export component TweaksPage {
+    init => { AppState.load-tweaks(); }
+    if AppState.tweaks.state == TweakState.confirming: Confirmation { width: 100%; height: 100%; }
+    if AppState.tweaks.state != TweakState.confirming: VerticalLayout {
+        width: 100%;
+        height: 100%;
+        Choice { vertical-stretch: 1; }
+        // Always in sight, because the list is long.
+        if AppState.tweaks.state == TweakState.ready && AppState.tweaks.changes > 0: Rectangle {
+            vertical-stretch: 0;
+            background: Theme.surface;
+            Rectangle { y: 0px; height: 1px; background: Theme.border; }
+            HorizontalLayout {
+                padding: Theme.space-m;
+                padding-left: Theme.space-xxl;
+                padding-right: Theme.space-xxl;
+                spacing: Theme.space-m;
+                Text { text: AppState.tweaks.summary; color: Theme.text; font-size: Theme.font-body; font-weight: 600; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; accessible-live-region: polite; }
+                Button { text: @tr("Discard"); clicked => { AppState.reset-tweaks(); } }
+                Button { text: @tr("Apply …"); primary: true; clicked => { AppState.request-tweaks(); } }
+            }
+        }
+    }
+}

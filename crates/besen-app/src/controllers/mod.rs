@@ -6,6 +6,8 @@ pub mod leftovers;
 pub mod privacy;
 mod rows;
 pub mod scan;
+pub mod services;
 pub mod settings;
 pub mod startup;
 pub mod system;
+pub mod tweaks;

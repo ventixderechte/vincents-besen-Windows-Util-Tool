@@ -8,6 +8,7 @@ use crate::{
     clean::{AreaReport, CleanReport, ConfirmedPlan, Content, Group, Item, Status, WorkerState},
     fsops::walk::ScanControl,
     rules::{Rule, Scope},
+    tweaks::ConfirmedChanges,
     win::{
         elevate,
         pipe::{Clients, PipeName, Server},
@@ -30,6 +31,59 @@ pub struct Session<S> {
     ids: Vec<String>,
 }
 
+/// Starts the worker, which makes Windows ask the user.
+fn launch() -> Result<Server, ElevationError> {
+    let program = installed_program()?.ok_or(ElevationError::NotInstalled)?;
+    let name = PipeName::random()?;
+    let mut server = Server::create(&name, Clients::Administrators, LIMIT)?;
+    let parameters = format!("{WORKER_ARGUMENT} {}", name.as_str());
+    let worker =
+        elevate::run_as_administrator(&program, &parameters)?.ok_or(ElevationError::Declined)?;
+    server.accept(worker)?;
+    Ok(server)
+}
+
+#[cfg(debug_assertions)]
+fn launch_in_sandbox() -> Result<Server, ElevationError> {
+    let name = PipeName::random()?;
+    let mut server = Server::create(&name, Clients::SameUser, LIMIT)?;
+    let worker = std::process::Command::new(std::env::current_exe()?)
+        .args([WORKER_ARGUMENT, name.as_str()])
+        .spawn()?;
+    server.accept(elevate::Process::open(worker.id())?)?;
+    Ok(server)
+}
+
+/// Lets a new worker switch the settings that need administrator rights. Windows asks the user
+/// first. Returns the ids of those that could not be changed.
+///
+/// # Errors
+/// Fails if the user declines, if the program is not installed safely or if the worker is lost. In
+/// the last case, some of the settings may have been changed.
+pub fn change(changes: &ConfirmedChanges) -> Result<Vec<String>, ElevationError> {
+    request_change(launch()?, changes)
+}
+
+/// Like [`change`], but without administrator rights and on the artificial drive.
+///
+/// # Errors
+/// Fails if the worker cannot be started or is lost.
+#[cfg(debug_assertions)]
+pub fn change_in_sandbox(changes: &ConfirmedChanges) -> Result<Vec<String>, ElevationError> {
+    request_change(launch_in_sandbox()?, changes)
+}
+
+pub(super) fn request_change(
+    mut stream: impl Read + Write,
+    changes: &ConfirmedChanges,
+) -> Result<Vec<String>, ElevationError> {
+    send(&mut stream, &Request::Change(changes.part(true)))?;
+    match receive(&mut stream, RESPONSE_LIMIT)? {
+        Response::Changed { failed } => Ok(failed),
+        _ => Err(ElevationError::Protocol),
+    }
+}
+
 impl WorkerSession {
     /// Starts the worker, which makes Windows ask the user, and searches all machine rules.
     /// Blocks until the user has answered.
@@ -40,14 +94,7 @@ impl WorkerSession {
         rules: &[Rule],
         control: &ScanControl,
     ) -> Result<(Self, Vec<Group>), ElevationError> {
-        let program = installed_program()?.ok_or(ElevationError::NotInstalled)?;
-        let name = PipeName::random()?;
-        let mut server = Server::create(&name, Clients::Administrators, LIMIT)?;
-        let parameters = format!("{WORKER_ARGUMENT} {}", name.as_str());
-        let worker = elevate::run_as_administrator(&program, &parameters)?
-            .ok_or(ElevationError::Declined)?;
-        server.accept(worker)?;
-        Self::search(server, rules, control)
+        Self::search(launch()?, rules, control)
     }
 
     /// Like [`Self::start`], but the worker runs without administrator rights and inherits the
@@ -60,13 +107,7 @@ impl WorkerSession {
         rules: &[Rule],
         control: &ScanControl,
     ) -> Result<(Self, Vec<Group>), ElevationError> {
-        let name = PipeName::random()?;
-        let mut server = Server::create(&name, Clients::SameUser, LIMIT)?;
-        let worker = std::process::Command::new(std::env::current_exe()?)
-            .args([WORKER_ARGUMENT, name.as_str()])
-            .spawn()?;
-        server.accept(elevate::Process::open(worker.id())?)?;
-        Self::search(server, rules, control)
+        Self::search(launch_in_sandbox()?, rules, control)
     }
 }
 

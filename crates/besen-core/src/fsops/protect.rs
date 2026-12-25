@@ -176,16 +176,24 @@ impl Protection {
     }
 }
 
-/// Adds the resolved form of every existing path, in case a known folder is a link.
+/// Adds the resolved form of every path, in case a known folder is a link or has a short name.
 fn with_real_paths(mut paths: Vec<PathBuf>) -> Vec<PathBuf> {
     let real: Vec<_> = paths
         .iter()
-        .filter_map(|path| path.canonicalize().ok())
-        .map(|path| strip_verbatim(&path))
+        .filter_map(|path| real_path(path))
         .filter(|path| !paths.contains(path))
         .collect();
     paths.extend(real);
     paths
+}
+
+/// Resolves as much of the path as exists. The rest may be created at any time.
+fn real_path(path: &Path) -> Option<PathBuf> {
+    path.ancestors().find_map(|existing| {
+        let mut real = strip_verbatim(&existing.canonicalize().ok()?);
+        real.extend(path.strip_prefix(existing).ok()?.components());
+        Some(real)
+    })
 }
 
 fn in_drive_folder(path: &Path, names: &[&str]) -> bool {
@@ -303,6 +311,25 @@ mod tests {
         ] {
             assert!(!protection.allows_root(Path::new(path)), "{path}");
         }
+    }
+
+    #[test]
+    fn a_folder_created_later_is_protected_under_its_real_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let real = dir.path().canonicalize().unwrap().join("real");
+        std::fs::create_dir(&real).unwrap();
+        let alias = dir.path().join("alias");
+        let output = std::process::Command::new("cmd")
+            .args(["/c", "mklink", "/J"])
+            .args([&alias, &strip_verbatim(&real)])
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        let mut folders = KnownFolders::below(Path::new(r"Q:\"));
+        folders.personal.push(alias.join(r"later\Documents"));
+        let protection = Protection::new(&folders);
+        assert!(protection.covers(&real.join(r"later\Documents\a.txt")));
+        assert!(!protection.covers(&real.join(r"later\other\a.txt")));
     }
 
     #[test]

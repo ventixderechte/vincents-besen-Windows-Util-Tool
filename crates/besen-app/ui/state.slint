@@ -1,8 +1,13 @@
-export enum Page { overview, junk, browser, disk, duplicates, applications, startup, privacy, system, settings }
+export enum Page { overview, junk, browser, disk, duplicates, applications, startup, privacy, tweaks, system, settings }
 export enum LoadState { loading, ready }
 export enum DiskState { idle, searching, done, failed }
 export enum DuplicateState { idle, searching, done, confirming, removing, finished, failed }
 export enum PrivacyState { idle, confirming, working }
+export enum TweakState { loading, ready, confirming, working }
+export enum TweakKind { screen, privacy, gaming, services, apps }
+export enum TweakIcon { news, picture, globe, list, chat, tag, clock, download, camera, mouse, gauge, record, eye, map, printer, music, wallet, link, gear, box, gamepad }
+export enum ServiceState { idle, scanning, ready }
+export enum ServiceFilter { busy, dispensable, programs, all }
 export enum ScanState { idle, searching, done, confirming, cleaning, cleaned, failed }
 
 export struct DriveRow {
@@ -190,8 +195,90 @@ export struct LeftoverView {
     rows: [LeftoverRow],
 }
 
+// One setting of Windows, or an app that can be removed.
+export struct TweakRow {
+    id: string,
+    name: string,
+    effect: string,
+    icon: TweakIcon,
+    // As it is now, and as the user wants it.
+    on: bool,
+    checked: bool,
+    // An app, which can only be removed.
+    removes: bool,
+    enabled: bool,
+}
+
+export struct TweakSection {
+    kind: TweakKind,
+    title: string,
+    // How many are active.
+    active: string,
+    note: string,
+    rows: [TweakRow],
+}
+
+export struct TweakView {
+    state: TweakState,
+    // Administrator rights are missing for a part of the settings.
+    problem: string,
+    changes: int,
+    summary: string,
+    result: string,
+    // How much of what suits practically everybody is active, 0.0 to 1.0.
+    progress: float,
+    progress-text: string,
+    sections: [TweakSection],
+    // What the confirmation is about.
+    areas: [AreaRow],
+    question: string,
+    removes: bool,
+}
+
+// A running service and what it uses.
+export struct ServiceRow {
+    id: string,
+    name: string,
+    maker: string,
+    // Without a trusted signature.
+    suspicious: bool,
+    busy: bool,
+    // Why it stands out.
+    reason: string,
+    // Belongs to an installed program or a device.
+    program: bool,
+    cpu: string,
+    // 0.0 to 1.0
+    cpu-share: float,
+    memory: string,
+    transfer: string,
+    description: string,
+    advice: string,
+    // Id of the setting that turns it off, empty if there is none.
+    tweak: string,
+    // The setting can be changed, is selected, is already active.
+    can-switch: bool,
+    chosen: bool,
+    off: bool,
+}
+
+export struct ServiceView {
+    state: ServiceState,
+    problem: string,
+    summary: string,
+    filter: ServiceFilter,
+    // In the order of ServiceFilter.
+    counts: [int],
+    // Everything found, and what the filter lets through.
+    found: [ServiceRow],
+    rows: [ServiceRow],
+}
+
 export global AppState {
     in-out property <Page> page: Page.overview;
+    // In the order of `Categories`.
+    in property <[bool]> locked;
+    callback toggle-lock(int);
 
     in property <string> app-version;
     in property <string> notice;
@@ -273,6 +360,31 @@ export global AppState {
     in property <LeftoverView> leftovers: { state: LoadState.ready };
     callback find-leftovers();
     callback show-leftover(int);
+
+    in property <TweakView> tweaks;
+    callback load-tweaks();
+    callback toggle-tweak(/* id */ string);
+    // The section that is shown. The one after the last is the search for busy services.
+    in-out property <int> tweak-tab;
+    // Selects what suits practically everybody, or what helps with games.
+    callback select-recommended();
+    callback select-gaming();
+    callback reset-tweaks();
+    // Shows the confirmation. Only confirm-tweaks changes anything.
+    callback request-tweaks();
+    callback back-to-tweaks();
+    callback confirm-tweaks();
+
+    in property <ServiceView> services;
+    // Measures for a few seconds. Changes nothing.
+    callback scan-services();
+    callback filter-services(ServiceFilter);
+    // Opens the list of services that comes with Windows.
+    callback open-service-manager();
+
+    // 0: like Windows, 1: light, 2: dark.
+    in property <int> appearance;
+    callback set-appearance(int);
 
     // 0: like Windows, 1: German, 2: English.
     in property <int> language;

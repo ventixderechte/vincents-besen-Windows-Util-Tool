@@ -1,5 +1,7 @@
 import { Theme } from "../theme.slint";
 import { AppState, LoadState, DriveRow } from "../state.slint";
+import { Categories, Category } from "../components/categories.slint";
+import { Pressable } from "../components/controls.slint";
 import { Card, Meter, PageFrame } from "../components/surfaces.slint";
 
 export component DriveList {
@@ -33,10 +35,69 @@ export component DriveList {
     }
 }
 
+component Tile inherits Pressable {
+    in property <Category> entry;
+    in property <bool> locked;
+    radius: Theme.radius-surface;
+    accessible-role: button;
+    accessible-label: root.entry.text;
+    accessible-description: root.locked ? @tr("Locked") : root.entry.hint;
+    accessible-enabled: !root.locked;
+    accessible-action-default => { root.clicked(); }
+    height: 104px;
+    // Three of equal width.
+    horizontal-stretch: 1;
+    preferred-width: 0px;
+    min-width: 0px;
+    Rectangle {
+        border-radius: Theme.radius-surface;
+        border-width: root.hovered && !root.locked ? 2px : 1px;
+        border-color: root.hovered && !root.locked ? root.entry.tone : Theme.border;
+        background: Theme.surface;
+        opacity: root.locked ? 0.55 : 1;
+        HorizontalLayout {
+            padding: Theme.space-l;
+            spacing: Theme.space-m;
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 48px;
+                    height: 48px;
+                    border-radius: Theme.radius-control;
+                    background: root.entry.tone.with-alpha(0.16);
+                    Image { source: root.locked ? @image-url("../icons/lock.svg") : root.entry.icon; width: 28px; height: 28px; colorize: root.entry.tone; accessible-role: none; }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                spacing: 2px;
+                Text { text: root.entry.text; color: Theme.text; font-size: Theme.font-section; font-weight: 600; overflow: elide; accessible-role: none; }
+                Text { text: root.locked ? @tr("Locked") : root.entry.hint; color: Theme.text-muted; font-size: Theme.font-small; wrap: word-wrap; accessible-role: none; }
+            }
+        }
+    }
+}
+
 export component OverviewPage inherits PageFrame {
-    title: @tr("Overview");
-    subtitle: @tr("Disk space on this computer");
+    title: @tr("What would you like to do?");
+    subtitle: @tr("Nothing is deleted or changed before you confirm it.");
     notice: AppState.notice;
+    VerticalLayout {
+        spacing: Theme.space-m;
+        for row in 3: HorizontalLayout {
+            spacing: Theme.space-m;
+            for column in 3: tile := Tile {
+                // The first area is this page.
+                property <int> index: 1 + row * 3 + column;
+                entry: Categories.all[self.index];
+                locked: AppState.locked[self.index];
+                clicked => { if (!self.locked) { AppState.page = self.entry.page; } }
+                lock-gesture => { AppState.toggle-lock(self.index); }
+                focused => { root.reveal(tile.absolute-position.y, tile.height); }
+            }
+        }
+    }
     Card {
         title: @tr("Drives");
         DriveList { }

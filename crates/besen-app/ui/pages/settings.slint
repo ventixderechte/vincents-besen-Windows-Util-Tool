@@ -8,6 +8,16 @@ export component SettingsPage inherits PageFrame {
     subtitle: @tr("All data stays on this computer.");
     notice: AppState.notice;
     Card {
+        title: @tr("Appearance");
+        HorizontalLayout {
+            alignment: start;
+            spacing: Theme.space-m;
+            Option { text: @tr("Like Windows"); selected: AppState.appearance == 0; clicked => { AppState.set-appearance(0); } }
+            Option { text: @tr("Light"); selected: AppState.appearance == 1; clicked => { AppState.set-appearance(1); } }
+            Option { text: @tr("Dark"); selected: AppState.appearance == 2; clicked => { AppState.set-appearance(2); } }
+        }
+    }
+    Card {
         title: @tr("Language");
         HorizontalLayout {
             alignment: start;

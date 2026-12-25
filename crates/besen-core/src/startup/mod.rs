@@ -4,7 +4,7 @@
 //! Not listed: services, drivers and apps from the Microsoft Store. For the latter, Windows offers
 //! no documented way to other programs.
 
-mod command;
+pub(crate) mod command;
 
 use crate::{
     Result,
@@ -172,7 +172,7 @@ pub fn collect() -> Found {
     found
 }
 
-fn system_folders() -> Vec<PathBuf> {
+pub(crate) fn system_folders() -> Vec<PathBuf> {
     let windows: Result<_> = win::shell::known_folder(&win::shell::FOLDERID_Windows);
     windows.map_or(vec![], |windows| vec![windows.join("System32"), windows])
 }

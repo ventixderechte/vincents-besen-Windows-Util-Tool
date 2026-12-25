@@ -12,7 +12,7 @@ component FolderLine inherits Pressable {
     accessible-checkable: true;
     accessible-checked: root.folder.checked;
     accessible-action-default => { root.clicked(); }
-    height: 40px;
+    height: 50px;
     ring-outset: Theme.space-xs;
     HorizontalLayout {
         spacing: Theme.space-m;
@@ -46,7 +46,7 @@ component FileLine inherits Pressable {
         HorizontalLayout {
             padding-left: Theme.space-l;
             // Leaves room for the button beside this control.
-            padding-right: 110px;
+            padding-right: 136px;
             spacing: Theme.space-l;
             VerticalLayout {
                 alignment: center;
@@ -63,7 +63,7 @@ component FileLine inherits Pressable {
 }
 
 component Result {
-    property <length> row-height: 46px;
+    property <length> row-height: 54px;
     // The first row is a heading.
     property <int> current: 1;
     property <bool> by-keyboard;
@@ -149,8 +149,8 @@ component Result {
                         if !row.heading: Button {
                             x: parent.width - self.width - Theme.space-xl;
                             y: (parent.height - self.height) / 2;
-                            height: 30px;
-                            width: 80px;
+                            height: 38px;
+                            width: 100px;
                             text: @tr("Show");
                             accessible-label: @tr("Show {} in Explorer", row.name);
                             tab-stop: i == root.current;

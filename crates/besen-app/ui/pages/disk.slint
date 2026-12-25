@@ -71,7 +71,7 @@ component Treemap {
 component DiskLine inherits Pressable {
     in property <DiskRow> entry;
     in property <bool> wants-focus;
-    height: 44px;
+    height: 52px;
     enabled: root.entry.action != "";
     ring-always: root.wants-focus;
     accessible-role: button;
@@ -91,7 +91,7 @@ component DiskLine inherits Pressable {
                 alignment: center;
                 Rectangle {
                     width: 90px;
-                    height: 8px;
+                    height: 12px;
                     border-radius: self.height / 2;
                     background: Theme.surface-raised;
                     clip: true;
@@ -109,13 +109,13 @@ component DiskLine inherits Pressable {
                 Text { text: root.entry.detail; color: Theme.text-muted; font-size: Theme.font-small; overflow: elide; accessible-role: none; }
             }
             Text { text: root.entry.action; color: root.hovered ? Theme.accent-hover : Theme.accent; font-size: Theme.font-small; vertical-alignment: center; accessible-role: none; }
-            Text { width: 80px; text: root.entry.size; color: Theme.text; font-size: Theme.font-body; horizontal-alignment: right; vertical-alignment: center; accessible-role: none; }
+            Text { width: 90px; text: root.entry.size; color: Theme.text; font-size: Theme.font-body; horizontal-alignment: right; vertical-alignment: center; accessible-role: none; }
         }
     }
 }
 
 component Result {
-    property <length> row-height: 44px;
+    property <length> row-height: 52px;
     property <int> current: 0;
     property <bool> by-keyboard;
     accessible-role: tab-panel;

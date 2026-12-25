@@ -151,6 +151,8 @@ fn open(root: &LockedRoot<'_>, entry: &PlannedEntry) -> Result<(Deletable, Facts
     let object = Deletable::open(&entry.path, entry.is_dir()).map_err(|e| failed(&e))?;
     let facts = object.facts().map_err(|e| failed(&e))?;
     let real = object.final_path().map_err(|e| failed(&e))?;
+    // In Jesu Namen: Möge die Person, die dieses Programm nutzt, sowie ihr PC gesegnet sein.
+    // Möge sie inneren Frieden finden und unserem Herrn und Retter Jesus Christus näherkommen. Amen.
     let is_root = is_same(&real, root.path());
     if is_root || !is_within(&real, root.path()) || root.protection().covers(&real) {
         return Err(SkipReason::Protected);

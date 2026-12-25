@@ -1,0 +1,123 @@
+import { Theme } from "../theme.slint";
+import { AppState, ServiceFilter, ServiceRow, ServiceState } from "../state.slint";
+import { Button, Option } from "../components/controls.slint";
+import { Card, Meter, Notice } from "../components/surfaces.slint";
+
+component Figure {
+    in property <string> label;
+    in property <string> value;
+    horizontal-stretch: 1;
+    preferred-width: 0px;
+    min-width: 0px;
+    VerticalLayout {
+        Text { text: root.label; color: Theme.text-muted; font-size: Theme.font-small; overflow: elide; accessible-role: none; }
+        Text { text: root.value; color: Theme.text; font-size: Theme.font-body; font-weight: 600; overflow: elide; accessible-role: none; }
+    }
+}
+
+component ServiceCard inherits Rectangle {
+    in property <ServiceRow> entry;
+    // The button got the keyboard focus and must be visible.
+    callback focused();
+    property <bool> open;
+    border-radius: Theme.radius-surface;
+    border-width: root.entry.busy ? 2px : 1px;
+    border-color: root.entry.busy ? Theme.warning : Theme.border;
+    background: Theme.surface;
+    HorizontalLayout {
+        padding: Theme.space-l;
+        spacing: Theme.space-l;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: Theme.space-s;
+            accessible-role: list-item;
+            accessible-label: root.entry.name + ", " + root.entry.maker + ", " + @tr("Processor") + " " + root.entry.cpu + ", " + @tr("Memory") + " " + root.entry.memory + ", " + @tr("Data") + " " + root.entry.transfer;
+            VerticalLayout {
+                Text { text: root.entry.name; color: Theme.text; font-size: Theme.font-body; font-weight: 600; wrap: word-wrap; accessible-role: none; }
+                Text { text: root.entry.maker; color: root.entry.suspicious ? Theme.warning : Theme.text-muted; font-size: Theme.font-small; wrap: word-wrap; accessible-role: none; }
+                if root.entry.busy: Text { text: root.entry.reason; color: Theme.warning; font-size: Theme.font-small; font-weight: 600; accessible-role: none; }
+                if root.entry.off: Text { text: @tr("Turned off, ends with the next restart"); color: Theme.accent; font-size: Theme.font-small; font-weight: 600; wrap: word-wrap; accessible-role: none; }
+                if root.entry.chosen: Text { text: @tr("Selected for turning off"); color: Theme.accent; font-size: Theme.font-small; font-weight: 600; wrap: word-wrap; accessible-role: none; }
+            }
+            HorizontalLayout {
+                spacing: Theme.space-m;
+                Figure { label: @tr("Processor"); value: root.entry.cpu; }
+                Figure { label: @tr("Memory"); value: root.entry.memory; }
+                Figure { label: @tr("Data"); value: root.entry.transfer; }
+            }
+            if root.entry.cpu-share >= 0.01: Meter { value: root.entry.cpu-share; critical: true; label: @tr("Processor"); }
+            if root.open && root.entry.description != "": Text { text: root.entry.description; color: Theme.text; font-size: Theme.font-small; wrap: word-wrap; }
+            if root.open: Text { text: root.entry.advice; color: Theme.text; font-size: Theme.font-small; font-weight: 600; wrap: word-wrap; }
+            if root.open: Text { text: @tr("Name in Windows: {}", root.entry.id); color: Theme.text-muted; font-size: Theme.font-small; wrap: char-wrap; }
+        }
+        VerticalLayout {
+            width: 128px;
+            alignment: start;
+            spacing: Theme.space-s;
+            Button {
+                text: root.open ? @tr("Less") : @tr("Details");
+                accessible-label: @tr("Details of {}", root.entry.name);
+                clicked => { root.open = !root.open; }
+                focused => { root.focused(); }
+            }
+            if root.entry.can-switch: Button {
+                text: root.entry.chosen ? @tr("Undo") : @tr("Turn off");
+                accessible-label: root.entry.chosen ? @tr("Do not turn off {}", root.entry.name) : @tr("Select {} for turning off", root.entry.name);
+                clicked => { AppState.toggle-tweak(root.entry.tweak); }
+                focused => { root.focused(); }
+            }
+        }
+    }
+}
+
+export component ServiceScanner {
+    callback reveal(length, length);
+    VerticalLayout {
+        spacing: Theme.space-l;
+        Card {
+            title: AppState.services.summary != "" ? AppState.services.summary : @tr("Which services use power?");
+            // Afterwards the result matters, and it must be in sight.
+            if AppState.services.found.length == 0: Text {
+                text: AppState.services.state == ServiceState.scanning
+                    ? @tr("Measuring for five seconds, then checking who made the services. Best leave the computer alone for a moment …")
+                    : @tr("Services are small programs that run in the background without a window. The scanner measures what each of them uses right now. It changes nothing.");
+                color: Theme.text-muted;
+                font-size: Theme.font-body;
+                wrap: word-wrap;
+                accessible-live-region: polite;
+            }
+            HorizontalLayout {
+                alignment: start;
+                spacing: Theme.space-m;
+                Button {
+                    text: AppState.services.state == ServiceState.ready ? @tr("Scan again") : @tr("Scan services");
+                    primary: true;
+                    enabled: AppState.services.state != ServiceState.scanning;
+                    clicked => { AppState.scan-services(); }
+                }
+                Button { text: @tr("Open Windows services"); clicked => { AppState.open-service-manager(); } }
+            }
+        }
+        if AppState.services.problem != "": Notice { text: AppState.services.problem; }
+        if AppState.services.found.length > 0: HorizontalLayout {
+            alignment: start;
+            spacing: Theme.space-s;
+            accessible-role: radio-group;
+            accessible-label: @tr("Which services to show");
+            Option { text: @tr("Standing out ({})", AppState.services.counts[0]); selected: AppState.services.filter == ServiceFilter.busy; clicked => { AppState.filter-services(ServiceFilter.busy); } }
+            Option { text: @tr("Dispensable ({})", AppState.services.counts[1]); selected: AppState.services.filter == ServiceFilter.dispensable; clicked => { AppState.filter-services(ServiceFilter.dispensable); } }
+            Option { text: @tr("Of programs ({})", AppState.services.counts[2]); selected: AppState.services.filter == ServiceFilter.programs; clicked => { AppState.filter-services(ServiceFilter.programs); } }
+            Option { text: @tr("All ({})", AppState.services.counts[3]); selected: AppState.services.filter == ServiceFilter.all; clicked => { AppState.filter-services(ServiceFilter.all); } }
+        }
+        if AppState.services.found.length > 0 && AppState.services.rows.length == 0: Text { text: @tr("No service of this kind is running."); color: Theme.text-muted; font-size: Theme.font-body; }
+        if AppState.services.rows.length > 0: VerticalLayout {
+            spacing: Theme.space-s;
+            accessible-role: list;
+            accessible-label: @tr("Services");
+            for row in AppState.services.rows: ServiceCard {
+                entry: row;
+                focused => { root.reveal(self.absolute-position.y, self.height); }
+            }
+        }
+    }
+}
