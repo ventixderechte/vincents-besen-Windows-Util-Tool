@@ -1,9 +1,15 @@
 name: Release
 
-# A tag such as v0.1.0 builds the setup and publishes it.
+# A tag such as v0.1.0 builds the setup and publishes it. An existing release is completed.
+# "Run workflow" does the same for a tag that already exists.
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag, for example v0.1.0
+        required: true
 
 permissions:
   contents: write
@@ -11,16 +17,20 @@ permissions:
 jobs:
   release:
     runs-on: windows-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
     defaults:
       run:
         shell: pwsh
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
       - run: rustup toolchain install
       - name: Compare the tag with the version
         run: |
           $version = (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages[0].version
-          if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "The tag does not match version $version." }
+          if ("v$version" -ne $env:TAG) { throw "The tag does not match version $version." }
       - run: cargo test --workspace --locked
       - name: Install Inno Setup
         run: |
@@ -36,5 +46,16 @@ jobs:
           $setup = 'target\setup\Vincents-Besen-Setup.exe'
           $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
           "$hash  Vincents-Besen-Setup.exe" | Set-Content target\setup\SHA256SUMS.txt
-          gh release create $env:GITHUB_REF_NAME $setup target\setup\SHA256SUMS.txt --verify-tag --title "Vincents Besen $env:GITHUB_REF_NAME" --notes-file .github\release-notes.md
+          $files = $setup, 'target\setup\SHA256SUMS.txt'
+          $text = '--title', "Vincents Besen $env:TAG", '--notes-file', '.github\release-notes.md'
+          $existing = gh release list --limit 100 --json tagName --jq '.[].tagName'
+          if ($LASTEXITCODE -ne 0) { throw 'The releases could not be read.' }
+          if ($existing -contains $env:TAG) {
+            gh release upload $env:TAG $files --clobber
+            if ($LASTEXITCODE -ne 0) { throw 'The files could not be uploaded.' }
+            # Keeps a text that somebody has written by hand.
+            if (-not (gh release view $env:TAG --json body --jq .body)) { gh release edit $env:TAG $text }
+          } else {
+            gh release create $env:TAG $files --verify-tag $text
+          }
           if ($LASTEXITCODE -ne 0) { throw 'The release could not be published.' }
