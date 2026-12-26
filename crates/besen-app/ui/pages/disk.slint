@@ -31,16 +31,77 @@ component DriveCard inherits Card {
     }
 }
 
+// Right-click or the menu key on a row or tile.
+component ItemMenu inherits ContextMenuArea {
+    in property <int> item;
+    in property <bool> folder;
+    callback open();
+    callback copy-path();
+    Menu {
+        MenuItem {
+            title: @tr("Open");
+            enabled: root.folder;
+            activated => { root.open(); }
+        }
+        MenuItem {
+            title: @tr("Show in Explorer");
+            activated => { AppState.show-disk-item(root.item); }
+        }
+        MenuItem {
+            title: @tr("Copy path");
+            activated => { root.copy-path(); }
+        }
+    }
+    @children
+}
+
+component TileArea {
+    in property <int> item;
+    in property <bool> folder;
+    in property <string> info;
+    in-out property <string> pointed-at;
+    out property <bool> has-hover: touch.has-hover && root.item >= 0;
+    callback open();
+    callback copy-path();
+    ItemMenu {
+        width: 100%;
+        height: 100%;
+        item: root.item;
+        folder: root.folder;
+        enabled: root.item >= 0;
+        open => { root.open(); }
+        copy-path => { root.copy-path(); }
+        touch := TouchArea {
+            width: 100%;
+            height: 100%;
+            mouse-cursor: root.item >= 0 ? pointer : default;
+            clicked => { if (root.item >= 0) { root.open(); } }
+            changed has-hover => {
+                if (self.has-hover) {
+                    root.pointed-at = root.info;
+                } else if (root.pointed-at == root.info) {
+                    root.pointed-at = "";
+                }
+            }
+        }
+    }
+}
+
 // Mouse only and hidden from screen readers: the list below offers the same.
 component Treemap {
     in property <[DiskTile]> tiles;
-    callback clicked(int);
+    // What the mouse points at.
+    in-out property <string> pointed-at;
+    callback open(/* row */ int, /* folder */ bool);
+    callback copy-path(int);
     accessible-role: none;
     for tile in root.tiles: Rectangle {
         x: tile.x * root.width;
         y: tile.y * root.height;
         width: tile.width * root.width;
         height: tile.height * root.height;
+        property <bool> named: self.width > 64px && self.height > 26px;
+        property <bool> filled: tile.inner.length > 0 && self.width > 80px && self.height > 56px;
         Rectangle {
             x: 1px;
             y: 1px;
@@ -48,21 +109,69 @@ component Treemap {
             height: max(parent.height - 2px, 0px);
             border-radius: Theme.radius-control;
             background: tile.folder ? Theme.tile-folder : Theme.tile-file;
-            border-width: touch.has-hover && touch.enabled ? 2px : 0px;
+            border-width: area.has-hover ? 2px : 0px;
             border-color: Theme.text;
             clip: true;
-            touch := TouchArea {
-                enabled: tile.row >= 0;
-                mouse-cursor: self.enabled ? pointer : default;
-                clicked => { root.clicked(tile.row); }
+            area := TileArea {
+                width: 100%;
+                height: 100%;
+                item: tile.row;
+                folder: tile.folder;
+                info: tile.info;
+                pointed-at <=> root.pointed-at;
+                open => { root.open(tile.row, tile.folder); }
+                copy-path => { root.copy-path(tile.row); }
             }
-            if parent.width > 64px && parent.height > 26px: VerticalLayout {
+            if named: HorizontalLayout {
+                y: 0;
+                height: 26px;
                 padding-left: Theme.space-s;
                 padding-right: Theme.space-s;
-                padding-top: Theme.space-xs;
-                alignment: start;
-                Text { text: tile.name; color: Theme.text; font-size: Theme.font-small; font-weight: 600; overflow: elide; accessible-role: none; }
-                if root.height * tile.height > 44px: Text { text: tile.size; color: Theme.text; font-size: Theme.font-small; overflow: elide; accessible-role: none; }
+                spacing: Theme.space-s;
+                Text { text: tile.name; color: Theme.text; font-size: Theme.font-small; font-weight: 600; overflow: elide; vertical-alignment: center; horizontal-stretch: 1; accessible-role: none; }
+                if parent.width > 150px: Text { text: tile.size; color: Theme.text; font-size: Theme.font-small; vertical-alignment: center; accessible-role: none; }
+            }
+            if filled: Rectangle {
+                x: 4px;
+                y: 26px;
+                width: parent.width - 8px;
+                height: parent.height - 30px;
+                for inner in tile.inner: Rectangle {
+                    x: inner.x * parent.width;
+                    y: inner.y * parent.height;
+                    width: inner.width * parent.width;
+                    height: inner.height * parent.height;
+                    Rectangle {
+                        x: 1px;
+                        y: 1px;
+                        width: max(parent.width - 2px, 0px);
+                        height: max(parent.height - 2px, 0px);
+                        border-radius: Theme.space-xs;
+                        background: inner.folder ? Theme.tile-inner-folder : Theme.tile-inner-file;
+                        border-width: inner-area.has-hover ? 2px : 0px;
+                        border-color: Theme.text;
+                        clip: true;
+                        inner-area := TileArea {
+                            width: 100%;
+                            height: 100%;
+                            item: inner.row;
+                            folder: inner.folder;
+                            info: tile.name + " › " + inner.info;
+                            pointed-at <=> root.pointed-at;
+                            open => { root.open(inner.row, inner.folder); }
+                            copy-path => { root.copy-path(inner.row); }
+                        }
+                        if self.width > 48px && self.height > 20px: Text {
+                            x: Theme.space-s;
+                            width: parent.width - 2 * Theme.space-s;
+                            text: inner.name;
+                            color: Theme.text;
+                            font-size: Theme.font-small;
+                            overflow: elide;
+                            accessible-role: none;
+                        }
+                    }
+                }
             }
         }
     }
@@ -206,10 +315,18 @@ component Result {
             AppState.close-disk();
         }
     }
-    function open(row: int) {
-        if (AppState.disk.rows[row].folder) { root.top(); }
+    function open(row: int, folder: bool) {
+        if (folder) { root.top(); }
         AppState.open-disk-row(row);
     }
+    function copy-path(row: int) {
+        clipboard.text = AppState.disk-item-path(row);
+        clipboard.select-all();
+        clipboard.copy();
+    }
+
+    // Slint copies only from a text field.
+    clipboard := TextInput { visible: false; width: 0px; height: 0px; accessible-role: none; }
 
     scope := FocusScope {
         focus-on-click: false;
@@ -235,7 +352,7 @@ component Result {
                         AppState.find-files(!AppState.disk.finding);
                     }
                 }
-                if !AppState.disk.finding: Button { text: @tr("Show in Explorer"); clicked => { AppState.show-disk-folder(); } }
+                if !AppState.disk.finding && !AppState.disk.overview: Button { text: @tr("Show in Explorer"); clicked => { AppState.show-disk-folder(); } }
                 Rectangle { horizontal-stretch: 1; }
                 Button { text: @tr("Analyze again"); clicked => { AppState.analyze-disk(AppState.disk.drive); } }
             }
@@ -247,15 +364,21 @@ component Result {
             Text { text: AppState.disk.summary; color: Theme.text-muted; font-size: Theme.font-small; wrap: word-wrap; }
             if AppState.notice != "": Notice { text: AppState.notice; }
             if AppState.disk.finding: Filters { changed-by-user => { root.rewind(); } }
-            if !AppState.disk.finding && AppState.disk.tiles.length > 0: Treemap {
-                min-height: 100px;
-                max-height: 260px;
+            if !AppState.disk.finding && AppState.disk.tiles.length > 0: VerticalLayout {
+                spacing: Theme.space-xs;
                 vertical-stretch: 1;
-                tiles: AppState.disk.tiles;
-                clicked(row) => { root.open(row); }
+                map := Treemap {
+                    min-height: 120px;
+                    max-height: 320px;
+                    vertical-stretch: 1;
+                    tiles: AppState.disk.tiles;
+                    open(row, folder) => { self.pointed-at = ""; root.open(row, folder); }
+                    copy-path(row) => { root.copy-path(row); }
+                }
+                Text { text: map.pointed-at != "" ? map.pointed-at : @tr("Point at a tile to see its size. Right-click for more."); color: Theme.text-muted; font-size: Theme.font-small; overflow: elide; accessible-role: none; }
             }
             Rectangle {
-                vertical-stretch: 2;
+                vertical-stretch: 1;
                 background: Theme.surface;
                 border-radius: Theme.radius-surface;
                 border-width: 1px;
@@ -265,11 +388,24 @@ component Result {
                     accessible-role: AccessibleRole.list;
                     accessible-label: AppState.disk.finding ? @tr("Files") : @tr("Contents of the folder");
                     accessible-item-count: AppState.disk.rows.length;
-                    for row[i] in AppState.disk.rows: DiskLine {
-                        entry: row;
-                        tab-stop: i == root.current;
-                        wants-focus: root.by-keyboard && i == root.current;
-                        clicked => { root.open(i); }
+                    for row[i] in AppState.disk.rows: Rectangle {
+                        height: root.row-height;
+                        ItemMenu {
+                            width: 100%;
+                            height: 100%;
+                            item: i;
+                            folder: row.folder;
+                            enabled: row.action != "";
+                            open => { root.open(i, true); }
+                            copy-path => { root.copy-path(i); }
+                            DiskLine {
+                                width: 100%;
+                                entry: row;
+                                tab-stop: i == root.current;
+                                wants-focus: root.by-keyboard && i == root.current;
+                                clicked => { root.open(i, row.folder); }
+                            }
+                        }
                     }
                 }
                 if AppState.disk.rows.length == 0: Text { text: AppState.disk.finding ? @tr("No file matches. Choose fewer conditions.") : @tr("There is nothing here."); color: Theme.text-muted; font-size: Theme.font-body; }
@@ -298,6 +434,10 @@ export component DiskPage {
             spacing: Theme.space-m;
             if AppState.system-state == LoadState.loading: Text { text: @tr("Reading drives …"); color: Theme.text-muted; font-size: Theme.font-body; }
             if AppState.system-state == LoadState.ready && AppState.drives.length == 0: Text { text: @tr("No drive was found."); color: Theme.text-muted; font-size: Theme.font-body; }
+            if AppState.drives.length > 1: HorizontalLayout {
+                alignment: start;
+                Button { text: @tr("Analyze all drives"); clicked => { AppState.analyze-disk(""); } }
+            }
             for drive in AppState.drives: DriveCard {
                 name: drive.name;
                 summary: drive.summary;

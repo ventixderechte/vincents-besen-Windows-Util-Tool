@@ -15,9 +15,9 @@ What stays the same: a search only looks, you decide what goes, and nothing is d
 - [x] Filter by minimum size
 - [x] Combine filters, for example larger than 1 GB and not changed for six months
 - [x] Show a file or folder in Explorer
-- [ ] Analyze several drives at once
-- [ ] Clearer treemap and a detailed breakdown by subfolder
-- [ ] Right-click menu for files and folders
+- [x] Analyze all drives together
+- [x] Clearer treemap that shows the subfolders of large folders
+- [x] Right-click menu for files and folders
 
 ## Duplicates
 

@@ -90,6 +90,19 @@ export struct DiskRow {
     action: string,
 }
 
+// A rectangle within another one, below its name.
+export struct DiskInnerTile {
+    x: float,
+    y: float,
+    width: float,
+    height: float,
+    name: string,
+    info: string,
+    folder: bool,
+    // Counts on after the rows, -1 if there is nothing to open.
+    row: int,
+}
+
 // One rectangle of the treemap. Position and size are shares of the whole area.
 export struct DiskTile {
     x: float,
@@ -98,9 +111,13 @@ export struct DiskTile {
     height: float,
     name: string,
     size: string,
+    // Name, size and share in one line.
+    info: string,
     folder: bool,
-    // The row with the same content.
+    // The row with the same content, -1 if there is nothing to open.
     row: int,
+    // The content of a large folder.
+    inner: [DiskInnerTile],
 }
 
 // The chosen buttons above the list of files, each counted from the left.
@@ -113,7 +130,7 @@ export struct DiskFilter {
 export struct DiskView {
     state: DiskState,
     progress: string,
-    // The drive that is shown or was asked for last.
+    // The drive that is shown or was asked for last. Empty for all drives.
     drive: string,
     path: string,
     total: string,
@@ -121,7 +138,10 @@ export struct DiskView {
     // Lists files of the whole drive instead of a folder.
     finding: bool,
     filter: DiskFilter,
+    // There is a place above this one.
     nested: bool,
+    // Lists the drives.
+    overview: bool,
     rows: [DiskRow],
     tiles: [DiskTile],
 }
@@ -317,13 +337,16 @@ export global AppState {
     callback poll-scan();
 
     in property <DiskView> disk;
+    // An empty root stands for all drives.
     callback analyze-disk(/* root */ string);
     callback cancel-disk();
     callback poll-disk();
     // Back to the choice of drives.
     callback close-disk();
-    // Enters a folder, or shows a file in Explorer.
+    // These take a row or tile. Enters a folder, or shows a file in Explorer.
     callback open-disk-row(int);
+    callback show-disk-item(int);
+    pure callback disk-item-path(int) -> string;
     callback leave-disk-folder();
     callback find-files(bool);
     callback filter-files(DiskFilter);

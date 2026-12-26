@@ -34,6 +34,9 @@ msgstr "Analysieren"
 msgid "Analyze again"
 msgstr "Neu analysieren"
 
+msgid "Analyze all drives"
+msgstr "Alle Laufwerke analysieren"
+
 msgid "Analyze {}"
 msgstr "{} analysieren"
 
@@ -84,6 +87,9 @@ msgstr "Ordner werden mit den installierten Programmen verglichen …"
 
 msgid "Contents of the folder"
 msgstr "Inhalt des Ordners"
+
+msgid "Copy path"
+msgstr "Pfad kopieren"
 
 msgid "Data folder"
 msgstr "Datenordner"
@@ -214,6 +220,9 @@ msgstr "Davon belegt"
 msgid "Only what you select and confirm is deleted."
 msgstr "Gelöscht wird nur, was du auswählst und bestätigst."
 
+msgid "Open"
+msgstr "Öffnen"
+
 msgid "Open Windows settings"
 msgstr "Windows-Einstellungen öffnen"
 
@@ -228,6 +237,9 @@ msgstr "Teilweise ausgewählt"
 
 msgid "Pictures"
 msgstr "Bilder"
+
+msgid "Point at a tile to see its size. Right-click for more."
+msgstr "Zeige auf eine Kachel, um ihre Größe zu sehen. Rechtsklick für mehr."
 
 msgid "Possibly left behind"
 msgstr "Vielleicht übrig geblieben"

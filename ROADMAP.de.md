@@ -15,9 +15,9 @@ Was so bleibt: Eine Suche sieht nur nach, du entscheidest, was weg kann, und ohn
 - [x] Nach Mindestgröße filtern
 - [x] Filter kombinieren, zum Beispiel über 1 GB und seit sechs Monaten unverändert
 - [x] Datei oder Ordner im Explorer zeigen
-- [ ] Mehrere Laufwerke auf einmal analysieren
-- [ ] Übersichtlichere Kacheln und genaue Aufschlüsselung nach Unterordnern
-- [ ] Rechtsklick-Menü für Dateien und Ordner
+- [x] Alle Laufwerke zusammen analysieren
+- [x] Übersichtlichere Kacheln, die bei großen Ordnern auch die Unterordner zeigen
+- [x] Rechtsklick-Menü für Dateien und Ordner
 
 ## Duplikate
 
