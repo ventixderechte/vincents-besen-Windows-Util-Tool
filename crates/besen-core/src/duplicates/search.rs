@@ -1,4 +1,4 @@
-use super::{Copy, Group, MIN_SIZE, is_skipped_folder, is_wanted};
+use super::{Copy, Group, MIN_SIZE, is_skipped_folder, is_wanted, suggest};
 use crate::{
     fsops::{
         delete::PlannedEntry,
@@ -131,10 +131,7 @@ pub fn find(folders: &[PathBuf], protection: &Protection, progress: &Progress) -
             Group { size, copies }
         })
         .collect();
-    found.groups.sort_by(|a, b| {
-        let space = b.redundant().cmp(&a.redundant());
-        space.then_with(|| a.copies[0].entry.path().cmp(b.copies[0].entry.path()))
-    });
+    found.groups.sort_by(suggest::compare);
     Some(found)
 }
 

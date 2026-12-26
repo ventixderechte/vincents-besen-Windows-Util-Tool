@@ -157,8 +157,15 @@ export struct FolderRow {
 export struct DuplicateRow {
     heading: bool,
     name: string,
+    // Type and size of a group, or the folder of a file.
     detail: string,
+    date: string,
     checked: bool,
+    // Another copy is checked, this one is not.
+    stays: bool,
+    // Of a heading: tells the groups apart, and a small picture if there is one.
+    key: string,
+    preview: image,
 }
 
 export struct DuplicateView {
@@ -169,7 +176,8 @@ export struct DuplicateView {
     rows: [DuplicateRow],
     selected: string,
     any-selected: bool,
-    // Why the last click had no effect.
+    by-folder: bool,
+    // Why the last click had no effect, or what a suggestion did.
     hint: string,
     // What the confirmation is about, and the affected files.
     question: string,
@@ -368,6 +376,13 @@ export global AppState {
     // Back to the choice of folders.
     callback close-duplicates();
     callback toggle-duplicate(int);
+    callback suggest-duplicates(/* keep the newest, not the oldest */ bool);
+    callback clear-duplicates();
+    callback arrange-duplicates(/* by folder, not by size */ bool);
+    // Called by a heading that comes into view.
+    callback load-duplicate-preview(int);
+    // Internal: raised by Rust.
+    callback duplicate-preview-loaded();
     callback show-duplicate(int);
     // The file that is `by` rows away, skipping headings.
     callback move-duplicate(/* from */ int, /* by */ int) -> int;

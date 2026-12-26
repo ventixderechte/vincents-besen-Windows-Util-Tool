@@ -18,6 +18,20 @@ pub enum FileType {
 }
 
 impl FileType {
+    const ALL: [Self; 6] = [
+        Self::Video,
+        Self::Picture,
+        Self::Music,
+        Self::Archive,
+        Self::Program,
+        Self::Document,
+    ];
+
+    /// `None` for extensions that belong to no type.
+    pub fn of(name: &OsStr) -> Option<Self> {
+        Self::ALL.into_iter().find(|kind| kind.includes(name))
+    }
+
     fn extensions(self) -> &'static [&'static str] {
         match self {
             Self::Video => &[
@@ -211,6 +225,8 @@ mod tests {
         assert!(is(FileType::Archive, "backup.tar.gz"));
         assert!(!is(FileType::Document, "rechnung.pdf.exe"));
         assert!(is(FileType::Program, "rechnung.pdf.exe"));
+        assert_eq!(FileType::of(OsStr::new("a.JPG")), Some(FileType::Picture));
+        assert_eq!(FileType::of(OsStr::new("a.xyz")), None);
         for name in ["mp4", ".mp4", "film", "film.", "film.mp4x"] {
             assert!(!is(FileType::Video, name), "{name}");
         }
@@ -218,15 +234,10 @@ mod tests {
 
     #[test]
     fn no_extension_belongs_to_two_types() {
-        let types = [
-            FileType::Video,
-            FileType::Picture,
-            FileType::Music,
-            FileType::Archive,
-            FileType::Program,
-            FileType::Document,
-        ];
-        let all: Vec<_> = types.iter().flat_map(|kind| kind.extensions()).collect();
+        let all: Vec<_> = FileType::ALL
+            .iter()
+            .flat_map(|kind| kind.extensions())
+            .collect();
         let unique: std::collections::BTreeSet<_> = all.iter().collect();
         assert_eq!(all.len(), unique.len());
     }

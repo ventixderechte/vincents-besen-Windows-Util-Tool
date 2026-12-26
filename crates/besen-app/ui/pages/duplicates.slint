@@ -1,7 +1,7 @@
 import { ListView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { AppState, DuplicateRow, DuplicateState, FolderRow } from "../state.slint";
-import { Button, CheckMark, Pressable } from "../components/controls.slint";
+import { Button, CheckMark, Option, Pressable } from "../components/controls.slint";
 import { AreaList } from "../components/scan.slint";
 import { Card, Notice, PageFrame } from "../components/surfaces.slint";
 
@@ -35,7 +35,7 @@ component FileLine inherits Pressable {
     callback show();
     ring-always: root.wants-focus;
     accessible-role: checkbox;
-    accessible-label: root.entry.name + ", " + root.entry.detail;
+    accessible-label: root.entry.name + ", " + root.entry.detail + ", " + root.entry.date + (root.entry.stays ? ", " + @tr("Stays") : "");
     accessible-checkable: true;
     accessible-checked: root.entry.checked;
     accessible-action-default => { root.clicked(); }
@@ -55,7 +55,47 @@ component FileLine inherits Pressable {
             VerticalLayout {
                 alignment: center;
                 horizontal-stretch: 1;
-                Text { text: root.entry.name; color: Theme.text; font-size: Theme.font-body; overflow: elide; accessible-role: none; }
+                HorizontalLayout {
+                    spacing: Theme.space-m;
+                    Text { text: root.entry.name; color: Theme.text; font-size: Theme.font-body; overflow: elide; accessible-role: none; }
+                    Text { text: root.entry.date; color: Theme.text-muted; font-size: Theme.font-small; vertical-alignment: center; horizontal-stretch: 1; accessible-role: none; }
+                }
+                Text { text: root.entry.detail; color: Theme.text-muted; font-size: Theme.font-small; wrap: char-wrap; overflow: elide; max-height: 38px; accessible-role: none; }
+            }
+            if root.entry.stays: Text { text: "✓ " + @tr("Stays"); color: Theme.accent; font-size: Theme.font-body; font-weight: 600; vertical-alignment: center; accessible-role: none; }
+        }
+    }
+}
+
+component GroupHeading {
+    in property <DuplicateRow> entry;
+    in property <int> index;
+    // The list reuses its rows for other groups.
+    property <string> key: root.entry.key;
+    init => { AppState.load-duplicate-preview(root.index); }
+    changed key => { AppState.load-duplicate-preview(root.index); }
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.entry.name + ", " + root.entry.detail;
+    Rectangle {
+        background: Theme.surface-raised;
+        HorizontalLayout {
+            padding-left: Theme.space-l;
+            padding-right: Theme.space-xl;
+            spacing: Theme.space-l;
+            if root.entry.preview.width > 0: VerticalLayout {
+                alignment: center;
+                Image {
+                    width: 60px;
+                    height: 60px;
+                    source: root.entry.preview;
+                    image-fit: contain;
+                    accessible-role: none;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                Text { text: root.entry.name; color: Theme.text; font-size: Theme.font-body; font-weight: 600; overflow: elide; accessible-role: none; }
                 Text { text: root.entry.detail; color: Theme.text-muted; font-size: Theme.font-small; overflow: elide; accessible-role: none; }
             }
         }
@@ -63,7 +103,7 @@ component FileLine inherits Pressable {
 }
 
 component Result {
-    property <length> row-height: 54px;
+    property <length> row-height: 72px;
     // The first row is a heading.
     property <int> current: 1;
     property <bool> by-keyboard;
@@ -71,6 +111,11 @@ component Result {
     accessible-label: @tr("Duplicates");
     init => { back-button.focus(); }
 
+    function rewind() {
+        root.by-keyboard = false;
+        root.current = 1;
+        list.content-y = 0;
+    }
     function move(by: int) {
         // The first key only enters the list.
         if (root.by-keyboard) { root.current = AppState.move-duplicate(root.current, by); }
@@ -109,8 +154,25 @@ component Result {
                     clicked => { AppState.request-duplicates(); }
                 }
             }
-            Text { text: AppState.duplicates.total; color: Theme.text; font-size: Theme.font-title; font-weight: 600; wrap: word-wrap; }
-            Text { text: AppState.duplicates.summary; color: Theme.text-muted; font-size: Theme.font-small; wrap: word-wrap; }
+            HorizontalLayout {
+                spacing: Theme.space-m;
+                Text { text: AppState.duplicates.total; color: Theme.text; font-size: Theme.font-title; font-weight: 600; vertical-alignment: center; wrap: word-wrap; horizontal-stretch: 1; }
+                if AppState.duplicates.rows.length > 0: HorizontalLayout {
+                    spacing: Theme.space-s;
+                    accessible-role: radio-group;
+                    accessible-label: @tr("Order");
+                    Option { text: @tr("By size"); compact: true; selected: !AppState.duplicates.by-folder; clicked => { root.rewind(); AppState.arrange-duplicates(false); } }
+                    Option { text: @tr("By folder"); compact: true; selected: AppState.duplicates.by-folder; clicked => { root.rewind(); AppState.arrange-duplicates(true); } }
+                }
+            }
+            if AppState.duplicates.rows.length > 0: HorizontalLayout {
+                alignment: start;
+                spacing: Theme.space-m;
+                Button { text: @tr("Keep the oldest"); clicked => { AppState.suggest-duplicates(false); } }
+                Button { text: @tr("Keep the newest"); clicked => { AppState.suggest-duplicates(true); } }
+                Button { text: @tr("Clear selection"); enabled: AppState.duplicates.any-selected; clicked => { AppState.clear-duplicates(); } }
+            }
+            if AppState.duplicates.hint == "": Text { text: AppState.duplicates.summary; color: Theme.text-muted; font-size: Theme.font-small; wrap: word-wrap; }
             if AppState.duplicates.hint != "": Notice { text: AppState.duplicates.hint; }
             if AppState.notice != "": Notice { text: AppState.notice; }
             Rectangle {
@@ -126,17 +188,11 @@ component Result {
                     accessible-item-count: AppState.duplicates.rows.length;
                     for row[i] in AppState.duplicates.rows: Rectangle {
                         height: root.row-height;
-                        if row.heading: Rectangle {
-                            background: Theme.surface-raised;
-                            accessible-role: AccessibleRole.text;
-                            accessible-label: row.name + ", " + row.detail;
-                            HorizontalLayout {
-                                padding-left: Theme.space-l;
-                                padding-right: Theme.space-xl;
-                                spacing: Theme.space-l;
-                                Text { text: row.name; color: Theme.text; font-size: Theme.font-body; font-weight: 600; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; accessible-role: none; }
-                                Text { text: row.detail; color: Theme.text-muted; font-size: Theme.font-small; vertical-alignment: center; accessible-role: none; }
-                            }
+                        if row.heading: GroupHeading {
+                            width: 100%;
+                            height: 100%;
+                            entry: row;
+                            index: i;
                         }
                         if !row.heading: FileLine {
                             width: 100%;

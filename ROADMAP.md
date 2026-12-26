@@ -23,13 +23,12 @@ What stays the same: a search only looks, you decide what goes, and nothing is d
 
 - [x] At least one copy of every file always stays
 - [x] Groups that free the most space come first
-- [ ] Preview for pictures
-- [ ] Compare all locations of a group side by side
-- [ ] Suggest which copies could go. You still decide and confirm
-- [ ] Choose whether the oldest or the newest copy stays
-- [ ] Mark clearly which copy is kept
-- [ ] Group by folder
-- [ ] Show file type, date of the last change and full path for every copy
+- [x] Preview for pictures and videos
+- [x] See all locations of a group together
+- [x] Suggest which copies could go: keep the oldest or the newest. You still decide and confirm. Groups with a backup folder are left to you
+- [x] Mark clearly which copy stays
+- [x] Order by folder
+- [x] Show file type, date of the last change and path of the copies
 
 ## Startup
 

@@ -9,6 +9,7 @@ pub mod installed;
 pub(crate) mod packages;
 pub mod pipe;
 pub(crate) mod policy;
+pub mod preview;
 pub mod process;
 pub(crate) mod recycle;
 pub(crate) mod service;

@@ -1,7 +1,9 @@
 //! The page "Duplikate".
 //!
-//! Nothing is preselected. The rows on screen hold the selection, the plan is made from exactly
+//! Nothing is selected unless the user clicks a copy or asks for a suggestion. The rows on screen hold the selection, the plan is made from exactly
 //! these rows when the confirmation opens, and only that plan is executed.
+
+mod preview;
 
 use super::{
     disk::{files_text, model, show_in_explorer},
@@ -14,11 +16,13 @@ use crate::{
 use besen_core::lang::t;
 use besen_core::tr;
 use besen_core::{
-    duplicates::{self, ConfirmedRemoval, Copy, Found, Group, Progress, RemovalPlan, Report},
+    disk::FileType,
+    duplicates::{self, ConfirmedRemoval, Copy, Found, Group, Keep, Progress, RemovalPlan, Report},
     format,
     fsops::{is_same, protect::Protection, walk::SkipReason},
     win::{self, shell::Owner},
 };
+use preview::Previews;
 use slint::{ComponentHandle, Model};
 use std::{
     cell::RefCell,
@@ -43,6 +47,7 @@ struct Data {
     groups: Groups,
     /// Waits for the answer of the user.
     pending: Option<RemovalPlan>,
+    previews: Previews,
 }
 
 impl Default for Data {
@@ -51,6 +56,7 @@ impl Default for Data {
             progress: Arc::default(),
             groups: Arc::new(Mutex::new(Arc::from([]))),
             pending: None,
+            previews: Previews::default(),
         }
     }
 }
@@ -96,6 +102,19 @@ pub fn connect(ui: &AppWindow) {
     });
     let c = controller.clone();
     state.on_toggle_duplicate(move |row| c.with_ui(|ui| c.toggle(ui, row)));
+    let c = controller.clone();
+    state.on_suggest_duplicates(move |newest| {
+        let keep = if newest { Keep::Newest } else { Keep::Oldest };
+        c.with_ui(|ui| c.suggest(ui, keep));
+    });
+    let c = controller.clone();
+    state.on_clear_duplicates(move || c.with_ui(|ui| c.clear(ui)));
+    let c = controller.clone();
+    state.on_arrange_duplicates(move |by_folder| c.with_ui(|ui| c.arrange(ui, by_folder)));
+    let c = controller.clone();
+    state.on_load_duplicate_preview(move |row| c.with_ui(|ui| c.load_preview(ui, row)));
+    let c = controller.clone();
+    state.on_duplicate_preview_loaded(move || c.with_ui(|ui| c.show_preview(ui)));
     let c = controller.clone();
     state.on_show_duplicate(move |row| {
         c.with_ui(|ui| {
@@ -218,12 +237,94 @@ impl Controller {
         }
         entry.checked = !entry.checked;
         current.rows.set_row_data(index, entry);
+        mark_staying(&groups, &current);
         current.hint = "".into();
+        self.show_selected(ui, current);
+    }
+
+    /// Shows how much is selected on screen right now.
+    fn show_selected(&self, ui: &AppWindow, mut current: DuplicateView) {
         let plan = self.plan(&current);
         let files = plan.copies().len() as u64;
         current.any_selected = files > 0;
         current.selected = selected_text(files, plan.bytes()).into();
         set_view(ui, current);
+    }
+
+    /// Selects all copies but one. The user can change every one of them before the confirmation.
+    fn suggest(&self, ui: &AppWindow, keep: Keep) {
+        let groups = self.data.borrow().groups();
+        let mut current = view(ui);
+        if current.state != DuplicateState::Done {
+            return;
+        }
+        let left_out = check_suggested(&groups, &current, keep);
+        current.hint = suggestion_text(groups.len() - left_out, left_out, keep).into();
+        self.show_selected(ui, current);
+    }
+
+    fn clear(&self, ui: &AppWindow) {
+        let groups = self.data.borrow().groups();
+        let mut current = view(ui);
+        if current.state != DuplicateState::Done {
+            return;
+        }
+        check(&current, |_| false);
+        mark_staying(&groups, &current);
+        current.hint = "".into();
+        self.show_selected(ui, current);
+    }
+
+    fn arrange(&self, ui: &AppWindow, by_folder: bool) {
+        let mut current = view(ui);
+        if current.state != DuplicateState::Done || current.by_folder == by_folder {
+            return;
+        }
+        let data = self.data.borrow();
+        let groups = data.groups();
+        let order = if by_folder {
+            duplicates::by_folder(&groups)
+        } else {
+            duplicates::by_space(&groups)
+        };
+        let (groups, rows) = arranged(&groups, &current, &order);
+        *data.groups.lock().unwrap_or_else(PoisonError::into_inner) = groups;
+        current.rows = model(rows);
+        current.by_folder = by_folder;
+        set_view(ui, current);
+    }
+
+    fn load_preview(&self, ui: &AppWindow, row: i32) {
+        let mut data = self.data.borrow_mut();
+        let groups = data.groups();
+        // The row is a heading, the first copy follows.
+        let Some((group, 0)) = position(&groups, row.saturating_add(1)) else {
+            return;
+        };
+        let copy = &groups[group].copies[0];
+        if has_preview(copy) {
+            data.previews.request(ui, copy);
+        }
+    }
+
+    fn show_preview(&self, ui: &AppWindow) {
+        let mut data = self.data.borrow_mut();
+        let Some((path, picture)) = data.previews.take(ui) else {
+            return;
+        };
+        let groups = data.groups();
+        let mut first = 0;
+        for group in groups.iter() {
+            if group.copies[0].path() == path {
+                let rows = view(ui).rows;
+                if let Some(mut row) = rows.row_data(first) {
+                    row.preview = picture;
+                    rows.set_row_data(first, row);
+                }
+                return;
+            }
+            first += group.copies.len() + 1;
+        }
     }
 
     /// The plan for what is selected on screen right now.
@@ -276,7 +377,11 @@ impl Controller {
         }
         let plan = plan.confirm();
         let progress = Arc::new(Progress::default());
-        self.data.borrow_mut().progress = progress.clone();
+        {
+            let mut data = self.data.borrow_mut();
+            data.progress = progress.clone();
+            data.previews.stop();
+        }
         set_view(ui, working(DuplicateState::Removing, &removing_text(0)));
         let started = jobs::spawn(
             "recycle",
@@ -515,6 +620,102 @@ fn selection(groups: &[Group], current: &DuplicateView) -> Vec<BTreeSet<usize>> 
         .collect()
 }
 
+/// Sets the check marks of all copies. `checked` gets the position of the row.
+fn check(current: &DuplicateView, checked: impl Fn(usize) -> bool) {
+    for i in 0..current.rows.row_count() {
+        if let Some(mut row) = current.rows.row_data(i)
+            && !row.heading
+            && row.checked != checked(i)
+        {
+            row.checked = !row.checked;
+            current.rows.set_row_data(i, row);
+        }
+    }
+}
+
+/// Returns how many groups were left out. Their check marks do not change.
+fn check_suggested(groups: &[Group], current: &DuplicateView, keep: Keep) -> usize {
+    let mut chosen = selection(groups, current);
+    let mut left_out = 0;
+    for (group, chosen) in groups.iter().zip(&mut chosen) {
+        match group.suggestion(keep) {
+            Some(suggested) => *chosen = suggested,
+            None => left_out += 1,
+        }
+    }
+    check(current, |row| {
+        let place = i32::try_from(row)
+            .ok()
+            .and_then(|row| position(groups, row));
+        place.is_some_and(|(group, copy)| chosen[group].contains(&copy))
+    });
+    mark_staying(groups, current);
+    left_out
+}
+
+/// As soon as something is checked in a group, its other copies say that they stay.
+fn mark_staying(groups: &[Group], current: &DuplicateView) {
+    let mut first = 1;
+    for (group, chosen) in groups.iter().zip(selection(groups, current)) {
+        for copy in 0..group.copies.len() {
+            let stays = !chosen.is_empty() && !chosen.contains(&copy);
+            if let Some(mut row) = current.rows.row_data(first + copy)
+                && row.stays != stays
+            {
+                row.stays = stays;
+                current.rows.set_row_data(first + copy, row);
+            }
+        }
+        first += group.copies.len() + 1;
+    }
+}
+
+/// The groups and their rows, with check marks and pictures, in another order.
+fn arranged(
+    groups: &[Group],
+    current: &DuplicateView,
+    order: &[usize],
+) -> (Arc<[Group]>, Vec<DuplicateRow>) {
+    let mut rows = current.rows.iter();
+    let blocks: Vec<Vec<_>> = groups
+        .iter()
+        .map(|group| rows.by_ref().take(group.copies.len() + 1).collect())
+        .collect();
+    let rows = order.iter().flat_map(|&i| blocks[i].clone()).collect();
+    (order.iter().map(|&i| groups[i].clone()).collect(), rows)
+}
+
+fn suggestion_text(groups: usize, left_out: usize, keep: Keep) -> String {
+    let groups = format::number(groups as u64);
+    let mut text = match keep {
+        Keep::Oldest => tr!(
+            "In {groups} Gruppen ist alles bis auf die älteste Kopie angehakt.",
+            "In {groups} groups, all copies except the oldest are checked."
+        ),
+        Keep::Newest => tr!(
+            "In {groups} Gruppen ist alles bis auf die neueste Kopie angehakt.",
+            "In {groups} groups, all copies except the newest are checked."
+        ),
+    };
+    if left_out > 0 {
+        text += &tr!(
+            " Ausgelassen: {}, weil dort ein Ordner nach Sicherung aussieht. Entscheide selbst.",
+            " Left out: {}, because a folder there looks like a backup. Decide yourself.",
+            format::number(left_out as u64)
+        );
+    }
+    text + t(
+        " Es zählt das Datum der letzten Änderung. Sieh die Liste durch, bevor du etwas verschiebst.",
+        " What counts is the date of the last change. Look through the list before you move anything.",
+    )
+}
+
+fn has_preview(copy: &Copy) -> bool {
+    let path = copy.path();
+    let kind = path.file_name().and_then(FileType::of);
+    matches!(kind, Some(FileType::Picture | FileType::Video))
+}
+
 fn search_text(progress: &Progress) -> String {
     let files = files_text(progress.control.files());
     match progress.compared() {
@@ -636,8 +837,15 @@ fn group_rows(group: &Group) -> Vec<DuplicateRow> {
             group.copies.len()
         )
         .into(),
-        detail: tr!("je {}", "{} each", format::bytes(group.size)).into(),
-        checked: false,
+        detail: tr!(
+            "{}, je {}",
+            "{}, {} each",
+            type_text(group),
+            format::bytes(group.size)
+        )
+        .into(),
+        key: group.copies[0].path().to_string_lossy().as_ref().into(),
+        ..Default::default()
     };
     let copies = group.copies.iter().map(|copy| {
         let path = copy.path();
@@ -645,11 +853,35 @@ fn group_rows(group: &Group) -> Vec<DuplicateRow> {
         DuplicateRow {
             heading: false,
             name: path_row(&path).name,
-            detail: with_date(copy, &shortened(&folder)).into(),
-            checked: false,
+            detail: shortened(&folder).into(),
+            date: match win::sysinfo::local_date(copy.modified()) {
+                Some(date) => tr!("geändert {date}", "changed {date}").into(),
+                None => "".into(),
+            },
+            ..Default::default()
         }
     });
     [heading].into_iter().chain(copies).collect()
+}
+
+/// Such as "Bild (JPG)". All copies have the same content, so the first one speaks for them.
+fn type_text(group: &Group) -> String {
+    let path = group.copies[0].path();
+    let name = path.file_name().unwrap_or_default();
+    let extension = duplicates::type_name(name);
+    let kind = match FileType::of(name) {
+        Some(FileType::Video) => t("Video", "Video"),
+        Some(FileType::Picture) => t("Bild", "Picture"),
+        Some(FileType::Music) => t("Musik", "Music"),
+        Some(FileType::Archive) => t("Archiv", "Archive"),
+        Some(FileType::Program) => t("Programm", "Program"),
+        Some(FileType::Document) => t("Dokument", "Document"),
+        None => t("Datei", "File"),
+    };
+    if extension.is_empty() {
+        return kind.into();
+    }
+    format!("{kind} ({extension})")
 }
 
 fn copy_row(copy: &Copy) -> AreaRow {
@@ -665,9 +897,9 @@ fn with_date(copy: &Copy, folder: &str) -> String {
     }
 }
 
-/// Leaves out the middle of a long path. The end tells the copies apart.
+/// Leaves out the middle of a path that does not fit into two lines. The end tells the copies apart.
 fn shortened(path: &str) -> String {
-    const LONGEST: usize = 64;
+    const LONGEST: usize = 80;
     let excess = path.chars().count().saturating_sub(LONGEST);
     let mut parts = path.split('\\');
     let (Some(drive), true) = (parts.next(), excess > 0) else {
@@ -863,16 +1095,82 @@ mod tests {
     }
 
     #[test]
+    fn a_suggestion_leaves_one_copy_and_can_be_changed() {
+        let (_dir, found) = found(&[3, 2]);
+        let (view, groups) = result_view(found);
+        let staying = |view: &DuplicateView| view.rows.iter().filter(|row| row.stays).count();
+        assert_eq!(staying(&view), 0);
+        assert_eq!(check_suggested(&groups, &view, Keep::Oldest), 0);
+        let chosen = selection(&groups, &view);
+        assert_eq!((chosen[0].len(), chosen[1].len()), (2, 1));
+        assert_eq!(staying(&view), 2);
+        assert!(view.rows.iter().all(|row| !(row.stays && row.checked)));
+        check(&view, |_| false);
+        mark_staying(&groups, &view);
+        assert_eq!(staying(&view), 0);
+    }
+
+    #[test]
+    fn groups_with_a_backup_keep_their_check_marks() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::create_dir(dir.path().join("Backup")).unwrap();
+        for name in ["a.jpg", r"Backup\a.jpg"] {
+            fs::write(dir.path().join(name), vec![7; 200 * 1024]).unwrap();
+        }
+        let folders = besen_core::paths::KnownFolders::below(&dir.path().join("drive"));
+        let protection = Protection::for_personal_files(&folders);
+        let folders = [dir.path().to_owned()];
+        let found = duplicates::find(&folders, &protection, &Progress::default());
+        let (view, groups) = result_view(found.unwrap());
+        check(&view, |row| row == 1);
+        assert_eq!(check_suggested(&groups, &view, Keep::Newest), 1);
+        assert_eq!(selection(&groups, &view), [BTreeSet::from([0])]);
+        let text = suggestion_text(0, 1, Keep::Newest);
+        assert!(text.contains("Ausgelassen: 1,"));
+        assert!(!suggestion_text(3, 0, Keep::Oldest).contains("Ausgelassen"));
+    }
+
+    #[test]
+    fn another_order_keeps_rows_and_groups_together() {
+        let (_dir, found) = found(&[3, 2]);
+        let (mut view, groups) = result_view(found);
+        check(&view, |row| row == 2);
+        let (groups, rows) = arranged(&groups, &view, &[1, 0]);
+        view.rows = model(rows);
+        assert_eq!((groups[0].copies.len(), groups[1].copies.len()), (2, 3));
+        assert_eq!(
+            selection(&groups, &view),
+            [BTreeSet::new(), BTreeSet::from([1])]
+        );
+        let (group, copy) = position(&groups, 5).unwrap();
+        let name = groups[group].copies[copy].path();
+        let row = view.rows.row_data(5).unwrap();
+        assert_eq!(row.name, name.file_name().unwrap().to_str().unwrap());
+        assert!(row.checked);
+    }
+
+    #[test]
+    fn a_heading_names_the_type() {
+        let (_dir, found) = found(&[2]);
+        let (view, groups) = result_view(found);
+        assert_eq!(
+            view.rows.row_data(0).unwrap().detail,
+            "Bild (JPG), je 400,0 KB"
+        );
+        assert!(has_preview(&groups[0].copies[0]));
+    }
+
+    #[test]
     fn long_paths_keep_their_end() {
         assert_eq!(shortened(r"C:\Users\Test\Bilder"), r"C:\Users\Test\Bilder");
         let long = format!(
             r"C:\{}\{}\Bilder\Urlaub 2024",
-            "a".repeat(40),
-            "ü".repeat(60)
+            "a".repeat(60),
+            "ü".repeat(100)
         );
         assert_eq!(shortened(&long), r"C:\…\Bilder\Urlaub 2024");
-        let last = format!(r"C:\x\{}", "b".repeat(90));
-        assert_eq!(shortened(&last), format!(r"C:\…\{}", "b".repeat(90)));
+        let last = format!(r"C:\x\{}", "b".repeat(130));
+        assert_eq!(shortened(&last), format!(r"C:\…\{}", "b".repeat(130)));
         assert_eq!(shortened(""), "");
     }
 

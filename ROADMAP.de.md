@@ -23,13 +23,12 @@ Was so bleibt: Eine Suche sieht nur nach, du entscheidest, was weg kann, und ohn
 
 - [x] Mindestens eine Kopie jeder Datei bleibt immer erhalten
 - [x] Gruppen, die am meisten Platz freigeben, stehen oben
-- [ ] Vorschau für Bilder
-- [ ] Alle Speicherorte einer Gruppe nebeneinander vergleichen
-- [ ] Vorschlagen, welche Kopien weg können. Du entscheidest und bestätigst weiterhin selbst
-- [ ] Wählen, ob die älteste oder die neueste Kopie bleibt
-- [ ] Deutlich kennzeichnen, welche Kopie bleibt
-- [ ] Nach Ordnern gruppieren
-- [ ] Dateityp, Änderungsdatum und vollständigen Pfad jeder Kopie zeigen
+- [x] Vorschau für Bilder und Videos
+- [x] Alle Speicherorte einer Gruppe zusammen sehen
+- [x] Vorschlagen, welche Kopien weg können: die älteste oder die neueste bleibt. Du entscheidest und bestätigst weiterhin selbst. Gruppen mit einem Sicherungsordner bleiben dir überlassen
+- [x] Deutlich kennzeichnen, welche Kopie bleibt
+- [x] Nach Ordnern ordnen
+- [x] Dateityp, Änderungsdatum und Pfad der Kopien zeigen
 
 ## Autostart
 

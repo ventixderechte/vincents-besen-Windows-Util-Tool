@@ -4,9 +4,11 @@
 
 mod remove;
 mod search;
+mod suggest;
 
 pub use remove::{ConfirmedRemoval, RemovalPlan, Report, execute};
 pub use search::{Found, Progress, find};
+pub use suggest::{Keep, by_folder, by_space, type_name};
 
 use crate::{
     fsops::{

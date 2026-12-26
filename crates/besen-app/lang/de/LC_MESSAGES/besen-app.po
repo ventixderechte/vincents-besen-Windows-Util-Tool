@@ -61,6 +61,12 @@ msgstr "Zurück"
 msgid "Browsers"
 msgstr "Browser"
 
+msgid "By folder"
+msgstr "Nach Ordner"
+
+msgid "By size"
+msgstr "Nach Größe"
+
 msgid "Cancel"
 msgstr "Abbrechen"
 
@@ -75,6 +81,9 @@ msgstr "Zuletzt verwendet leeren"
 
 msgid "Clear recent items?"
 msgstr "„Zuletzt verwendet“ leeren?"
+
+msgid "Clear selection"
+msgstr "Haken entfernen"
 
 msgid "Clear …"
 msgstr "Leeren …"
@@ -157,6 +166,12 @@ msgstr "Angaben zu Windows und zur Hardware. Diese Seite liest nur und ändert n
 msgid "Junk files"
 msgstr "Datenmüll"
 
+msgid "Keep the newest"
+msgstr "Neueste behalten"
+
+msgid "Keep the oldest"
+msgstr "Älteste behalten"
+
 msgid "Language"
 msgstr "Sprache"
 
@@ -228,6 +243,9 @@ msgstr "Windows-Einstellungen öffnen"
 
 msgid "Open log folder"
 msgstr "Protokollordner öffnen"
+
+msgid "Order"
+msgstr "Reihenfolge"
 
 msgid "Overview"
 msgstr "Übersicht"
@@ -321,6 +339,9 @@ msgstr "Autostart"
 
 msgid "Startup entries"
 msgstr "Autostart-Einträge"
+
+msgid "Stays"
+msgstr "Bleibt"
 
 msgid "System"
 msgstr "System"
