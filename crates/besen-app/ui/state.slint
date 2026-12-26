@@ -103,6 +103,13 @@ export struct DiskTile {
     row: int,
 }
 
+// The chosen buttons above the list of files, each counted from the left.
+export struct DiskFilter {
+    file-type: int,
+    age: int,
+    size: int,
+}
+
 export struct DiskView {
     state: DiskState,
     progress: string,
@@ -111,8 +118,9 @@ export struct DiskView {
     path: string,
     total: string,
     summary: string,
-    // Lists the largest files of the drive instead of a folder.
-    largest: bool,
+    // Lists files of the whole drive instead of a folder.
+    finding: bool,
+    filter: DiskFilter,
     nested: bool,
     rows: [DiskRow],
     tiles: [DiskTile],
@@ -317,7 +325,8 @@ export global AppState {
     // Enters a folder, or shows a file in Explorer.
     callback open-disk-row(int);
     callback leave-disk-folder();
-    callback show-largest-files(bool);
+    callback find-files(bool);
+    callback filter-files(DiskFilter);
     callback show-disk-folder();
     // Internal: raised by Rust after an analysis.
     callback disk-finished();

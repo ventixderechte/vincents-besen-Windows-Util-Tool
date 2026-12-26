@@ -2,12 +2,12 @@
 
 use crate::{
     jobs,
-    ui::{AppState, AppWindow, DiskRow, DiskState, DiskTile, DiskView},
+    ui::{AppState, AppWindow, DiskFilter, DiskRow, DiskState, DiskTile, DiskView},
 };
 use besen_core::lang::t;
 use besen_core::tr;
 use besen_core::{
-    disk::{self, FolderId, Gap, Kind, Part, Tree, treemap::squarify},
+    disk::{self, FileType, Filter, FolderId, Gap, Kind, Part, Tree, treemap::squarify},
     format,
     fsops::walk::ScanControl,
     win::{self, drives::Drive},
@@ -23,7 +23,20 @@ use std::{
 
 /// More rows help nobody and would slow down the list.
 const MAX_ROWS: usize = 500;
-const LARGEST_FILES: usize = 100;
+/// In the order of the buttons on the page.
+const FILE_TYPES: [Option<FileType>; 7] = [
+    None,
+    Some(FileType::Video),
+    Some(FileType::Picture),
+    Some(FileType::Music),
+    Some(FileType::Archive),
+    Some(FileType::Program),
+    Some(FileType::Document),
+];
+/// At least 3, 6 and 12 months, whichever months they are.
+const AGES: [Option<u16>; 4] = [None, Some(92), Some(184), Some(366)];
+const MB: u64 = 1024 * 1024;
+const SIZES: [u64; 4] = [MB, 100 * MB, 1024 * MB, 10 * 1024 * MB];
 /// More rectangles would be too small to read.
 const MAX_TILES: usize = 20;
 /// Width by height of the treemap in a window of the usual size. Others only stretch it.
@@ -42,7 +55,8 @@ struct Shown {
     analysis: Arc<Mutex<Option<Arc<Analysis>>>>,
     /// `None` is the root.
     folder: Option<FolderId>,
-    largest: bool,
+    finding: bool,
+    choice: DiskFilter,
     /// What a click on each row leads to.
     targets: Vec<Target>,
 }
@@ -111,9 +125,16 @@ pub fn connect(ui: &AppWindow) {
         });
     });
     let c = controller.clone();
-    state.on_show_largest_files(move |largest| {
+    state.on_find_files(move |finding| {
         c.with_ui(|ui| {
-            c.shown.borrow_mut().largest = largest;
+            c.shown.borrow_mut().finding = finding;
+            c.show(ui);
+        });
+    });
+    let c = controller.clone();
+    state.on_filter_files(move |choice| {
+        c.with_ui(|ui| {
+            c.shown.borrow_mut().choice = choice;
             c.show(ui);
         });
     });
@@ -210,8 +231,8 @@ impl Controller {
             return;
         };
         let folder = shown.folder.unwrap_or(Tree::ROOT);
-        let (view, targets) = if shown.largest {
-            largest_view(&analysis)
+        let (view, targets) = if shown.finding {
+            files_view(&analysis, shown.choice.clone())
         } else {
             folder_view(&analysis, folder)
         };
@@ -379,37 +400,85 @@ fn drive_summary(files: u64, bytes: u64, used: u64) -> String {
     )
 }
 
-fn largest_view(analysis: &Analysis) -> (DiskView, Vec<Target>) {
+fn chosen<T: Copy + Default>(options: &[T], index: i32) -> T {
+    let index = usize::try_from(index).unwrap_or(0);
+    options.get(index).copied().unwrap_or_default()
+}
+
+fn files_view(analysis: &Analysis, choice: DiskFilter) -> (DiskView, Vec<Target>) {
     let tree = &analysis.tree;
-    let files = tree.largest_files(LARGEST_FILES);
-    let largest = files.first().map_or(0, |file| file.2);
-    let sum = files.iter().map(|file| file.2).sum();
-    let (rows, targets): (Vec<_>, Vec<_>) = files
+    let filter = Filter {
+        file_type: chosen(&FILE_TYPES, choice.file_type),
+        unchanged_days: chosen(&AGES, choice.age),
+        min_bytes: chosen(&SIZES, choice.size),
+    };
+    let found = tree.find(&filter, MAX_ROWS);
+    let largest = found.files.first().map_or(0, |file| file.bytes);
+    let listed = found.files.len() as u64;
+    let (rows, targets): (Vec<_>, Vec<_>) = found
+        .files
         .into_iter()
-        .map(|(folder, name, bytes)| {
-            let folder = tree.path(folder);
+        .map(|file| {
+            let folder = tree.path(file.folder);
+            let place = folder.to_string_lossy();
             let row = DiskRow {
-                name: name.to_string_lossy().as_ref().into(),
-                detail: folder.to_string_lossy().as_ref().into(),
-                size: format::bytes(bytes).into(),
-                share: format::ratio(bytes, largest),
+                name: file.name.to_string_lossy().as_ref().into(),
+                detail: match win::sysinfo::local_date(file.modified) {
+                    Some(date) if file.modified > 0 => {
+                        tr!("Geändert {date} · {place}", "Changed {date} · {place}").into()
+                    }
+                    _ => place.as_ref().into(),
+                },
+                size: format::bytes(file.bytes).into(),
+                share: format::ratio(file.bytes, largest),
                 folder: false,
                 action: show().into(),
             };
-            (row, Target::File(folder.join(name)))
+            (row, Target::File(folder.join(file.name)))
         })
         .unzip();
     let view = DiskView {
         state: DiskState::Done,
         drive: analysis.drive.root.as_str().into(),
-        path: tr!("Größte Dateien auf {}", "Largest files on {}", letter(&analysis.drive.root)).into(),
-        total: format::bytes(sum).into(),
-        summary: t("Groß heißt nicht überflüssig: Dateien in Windows- und Programmordnern werden gebraucht und dürfen nicht von Hand gelöscht werden.", "Large does not mean unnecessary: files in Windows and program folders are needed and must not be deleted by hand.").into(),
-        largest: true,
+        path: tr!(
+            "Dateien auf {}",
+            "Files on {}",
+            letter(&analysis.drive.root)
+        )
+        .into(),
+        total: format::bytes(found.total.bytes).into(),
+        summary: files_summary(found.total.files, listed, filter.unchanged_days.is_some()).into(),
+        finding: true,
+        filter: choice,
         rows: model(rows),
         ..Default::default()
     };
     (view, targets)
+}
+
+fn files_summary(files: u64, listed: u64, by_age: bool) -> String {
+    if files == 0 {
+        return files_text(files) + ".";
+    }
+    let mut text = files_text(files) + ". ";
+    if listed < files {
+        text += &tr!(
+            "Die Liste zeigt die {} größten. ",
+            "The list shows the largest {}. ",
+            format::number(listed)
+        );
+    }
+    if by_age {
+        text += t(
+            "Lange nicht geändert heißt nicht unbenutzt: Ein Film ändert sich beim Ansehen nicht. ",
+            "Not changed for long does not mean unused: watching a film does not change it. ",
+        );
+    }
+    text += t(
+        "Dateien in Windows- und Programmordnern werden gebraucht, lösche sie nicht von Hand.",
+        "Files in Windows and program folders are needed, do not delete them by hand.",
+    );
+    text
 }
 
 fn show() -> &'static str {
@@ -510,7 +579,7 @@ mod tests {
     use slint::Model;
     use std::{ffi::OsStr, fs};
 
-    const MB: usize = 1024 * 1024;
+    const MB: usize = super::MB as usize;
 
     fn part(kind: Kind, name: &str, bytes: u64) -> Part<'_> {
         Part {
@@ -559,9 +628,33 @@ mod tests {
         assert_eq!(view.rows.row_data(0).unwrap().size, "3,0 MB");
         let film = dir.path().join("videos").join("film.mp4");
         assert!(matches!(&targets[0], Target::File(path) if *path == film));
-        let (view, targets) = largest_view(&analysis);
-        assert_eq!(view.rows.row_count(), 1);
+        let find = |file_type, age, size| {
+            let choice = DiskFilter {
+                file_type,
+                age,
+                size,
+            };
+            files_view(&analysis, choice)
+        };
+        let (view, targets) = find(1, 0, 0);
+        assert_eq!((view.rows.row_count(), view.filter.file_type), (1, 1));
+        let row = view.rows.row_data(0).unwrap();
+        assert!(row.detail.starts_with("Geändert ") && row.detail.ends_with("videos"));
         assert!(matches!(&targets[0], Target::File(path) if *path == film));
+        for (file_type, age, size) in [(2, 0, 0), (0, 1, 0), (0, 0, 1)] {
+            let (view, targets) = find(file_type, age, size);
+            assert!(view.rows.row_count() == 0 && targets.is_empty());
+            assert_eq!(view.summary, "0 Dateien.");
+        }
+    }
+
+    #[test]
+    fn a_shortened_list_and_the_meaning_of_age_are_explained() {
+        assert!(!files_summary(3, 3, false).contains("Die Liste"));
+        assert!(!files_summary(3, 3, false).contains("unbenutzt"));
+        let text = files_summary(1200, 500, true);
+        assert!(text.starts_with("1.200 Dateien. Die Liste zeigt die 500 größten."));
+        assert!(text.contains("unbenutzt"));
     }
 
     #[test]

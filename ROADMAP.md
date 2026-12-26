@@ -2,7 +2,7 @@
 
 [Deutsche Version](ROADMAP.de.md)
 
-Ideas for the next versions. There are no dates, because this is a hobby project, and the order may change. Checked items are already in the app.
+Ideas for the next versions. There are no dates, because this is a hobby project, and the order may change. Checked items are done. The newest ones are in the source code first and come with the next release.
 
 What stays the same: a search only looks, you decide what goes, and nothing is deleted without your confirmation.
 
@@ -10,11 +10,11 @@ What stays the same: a search only looks, you decide what goes, and nothing is d
 
 - [x] Treemap with subfolders you can open
 - [x] List of the largest files
+- [x] Filter by file type: videos, pictures, music, archives, programs, documents
+- [x] Filter by last change: not changed for 3, 6 or 12 months
+- [x] Filter by minimum size
+- [x] Combine filters, for example larger than 1 GB and not changed for six months
 - [x] Show a file or folder in Explorer
-- [ ] Filter by file type: videos, pictures, archives, programs, documents
-- [ ] Filter by last change, for example not changed for 3, 6 or 12 months
-- [ ] Filter by minimum size
-- [ ] Combine filters, for example larger than 1 GB and not changed for six months
 - [ ] Analyze several drives at once
 - [ ] Clearer treemap and a detailed breakdown by subfolder
 - [ ] Right-click menu for files and folders

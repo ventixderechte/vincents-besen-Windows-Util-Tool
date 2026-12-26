@@ -48,7 +48,7 @@ Das Setup baut GitHub aus dem Quellcode, den du hier siehst. Die Prüfsumme lieg
 | **Übersicht** | Sehen, wie voll deine Laufwerke sind | Nein |
 | **Datenmüll** | Temporäre Dateien, Absturzabbilder, Grafik-Caches und Papierkorb finden | Ja, was du auswählst |
 | **Browser** | Caches von Chrome, Edge, Firefox, Brave, Opera und Vivaldi leeren, getrennt nach Profil | Ja, was du auswählst |
-| **Speicheranalyse** | Sehen, welche Ordner und Dateien den Platz belegen | Nein |
+| **Speicheranalyse** | Sehen, welche Ordner und Dateien den Platz belegen, und Dateien nach Art, Alter und Größe finden | Nein |
 | **Duplikate** | Fotos, Videos, Musik, Dokumente und Archive mit gleichem Inhalt finden | Nur in den Papierkorb |
 | **Programmreste** | Ordner finden, die entfernte Programme vielleicht zurückgelassen haben | Nein |
 | **Autostart** | Sehen, was mit Windows startet und wer es signiert hat | Nein |

@@ -166,6 +166,8 @@ export component Switch inherits Pressable {
 export component Option inherits Pressable {
     in property <string> text;
     in property <bool> selected;
+    // For long rows.
+    in property <bool> compact;
     accessible-role: radio-button;
     accessible-label: root.text;
     accessible-checkable: true;
@@ -179,8 +181,8 @@ export component Option inherits Pressable {
         border-color: root.selected ? Theme.accent : Theme.border;
         background: root.hovered ? Theme.border : Theme.surface-raised;
         HorizontalLayout {
-            padding-left: Theme.space-l;
-            padding-right: Theme.space-l;
+            padding-left: root.compact ? Theme.space-m : Theme.space-l;
+            padding-right: self.padding-left;
             Text { text: root.text; color: Theme.text; font-size: Theme.font-body; font-weight: root.selected ? 600 : 400; vertical-alignment: center; accessible-role: none; }
         }
     }

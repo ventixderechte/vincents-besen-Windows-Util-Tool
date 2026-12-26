@@ -1,7 +1,7 @@
 import { ListView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
-import { AppState, DiskRow, DiskState, DiskTile, LoadState } from "../state.slint";
-import { Button, Pressable } from "../components/controls.slint";
+import { AppState, DiskFilter, DiskRow, DiskState, DiskTile, LoadState } from "../state.slint";
+import { Button, Option, Pressable } from "../components/controls.slint";
 import { Card, Meter, Notice, PageFrame } from "../components/surfaces.slint";
 
 component DriveCard inherits Card {
@@ -114,13 +114,66 @@ component DiskLine inherits Pressable {
     }
 }
 
+component Choice {
+    in property <string> label;
+    in property <string> description;
+    in property <[string]> options;
+    in property <int> selected;
+    callback choose(int);
+    accessible-role: radio-group;
+    accessible-label: root.description;
+    HorizontalLayout {
+        alignment: start;
+        spacing: Theme.space-s;
+        if root.label != "": Text { text: root.label; color: Theme.text-muted; font-size: Theme.font-body; vertical-alignment: center; accessible-role: none; }
+        for option[i] in root.options: Option {
+            text: option;
+            compact: true;
+            selected: i == root.selected;
+            clicked => { root.choose(i); }
+        }
+    }
+}
+
+component Filters {
+    callback changed-by-user();
+    property <DiskFilter> filter: AppState.disk.filter;
+    function apply(filter: DiskFilter) {
+        root.changed-by-user();
+        AppState.filter-files(filter);
+    }
+    VerticalLayout {
+        spacing: Theme.space-s;
+        Choice {
+            description: @tr("File type");
+            options: [@tr("All"), @tr("Videos"), @tr("Pictures"), @tr("Music"), @tr("Archives"), @tr("Programs"), @tr("Documents")];
+            selected: root.filter.file-type;
+            choose(i) => { root.apply({ file-type: i, age: root.filter.age, size: root.filter.size }); }
+        }
+        Choice {
+            label: @tr("Not changed for");
+            description: @tr("Not changed for");
+            options: [@tr("Any time"), @tr("3 months"), @tr("6 months"), @tr("12 months")];
+            selected: root.filter.age;
+            choose(i) => { root.apply({ file-type: root.filter.file-type, age: i, size: root.filter.size }); }
+        }
+        Choice {
+            label: @tr("Size from");
+            description: @tr("Size from");
+            options: ["1 MB", "100 MB", "1 GB", "10 GB"];
+            selected: root.filter.size;
+            choose(i) => { root.apply({ file-type: root.filter.file-type, age: root.filter.age, size: i }); }
+        }
+    }
+}
+
 component Result {
     property <length> row-height: 52px;
     property <int> current: 0;
     property <bool> by-keyboard;
     accessible-role: tab-panel;
     accessible-label: @tr("Disk usage");
-    init => { largest-button.focus(); }
+    init => { find-button.focus(); }
 
     function move(by: int) {
         // The first key only enters the list.
@@ -133,16 +186,19 @@ component Result {
         }
     }
     // The rows are about to be replaced.
-    function top() {
+    function rewind() {
         root.by-keyboard = false;
         root.current = 0;
         list.content-y = 0;
+    }
+    function top() {
+        root.rewind();
         scope.focus();
     }
     function up() {
-        if (AppState.disk.largest) {
+        if (AppState.disk.finding) {
             root.top();
-            AppState.show-largest-files(false);
+            AppState.find-files(false);
         } else if (AppState.disk.nested) {
             root.top();
             AppState.leave-disk-folder();
@@ -171,15 +227,15 @@ component Result {
             spacing: Theme.space-m;
             HorizontalLayout {
                 spacing: Theme.space-m;
-                Button { text: AppState.disk.largest || AppState.disk.nested ? @tr("Back") : @tr("Drives"); clicked => { root.up(); } }
-                largest-button := Button {
-                    text: AppState.disk.largest ? @tr("Show folders") : @tr("Largest files");
+                Button { text: AppState.disk.finding || AppState.disk.nested ? @tr("Back") : @tr("Drives"); clicked => { root.up(); } }
+                find-button := Button {
+                    text: AppState.disk.finding ? @tr("Show folders") : @tr("Find files");
                     clicked => {
                         root.top();
-                        AppState.show-largest-files(!AppState.disk.largest);
+                        AppState.find-files(!AppState.disk.finding);
                     }
                 }
-                if !AppState.disk.largest: Button { text: @tr("Show in Explorer"); clicked => { AppState.show-disk-folder(); } }
+                if !AppState.disk.finding: Button { text: @tr("Show in Explorer"); clicked => { AppState.show-disk-folder(); } }
                 Rectangle { horizontal-stretch: 1; }
                 Button { text: @tr("Analyze again"); clicked => { AppState.analyze-disk(AppState.disk.drive); } }
             }
@@ -190,7 +246,8 @@ component Result {
             }
             Text { text: AppState.disk.summary; color: Theme.text-muted; font-size: Theme.font-small; wrap: word-wrap; }
             if AppState.notice != "": Notice { text: AppState.notice; }
-            if !AppState.disk.largest && AppState.disk.tiles.length > 0: Treemap {
+            if AppState.disk.finding: Filters { changed-by-user => { root.rewind(); } }
+            if !AppState.disk.finding && AppState.disk.tiles.length > 0: Treemap {
                 min-height: 100px;
                 max-height: 260px;
                 vertical-stretch: 1;
@@ -206,7 +263,7 @@ component Result {
                 clip: true;
                 list := ListView {
                     accessible-role: AccessibleRole.list;
-                    accessible-label: AppState.disk.largest ? @tr("Largest files") : @tr("Contents of the folder");
+                    accessible-label: AppState.disk.finding ? @tr("Files") : @tr("Contents of the folder");
                     accessible-item-count: AppState.disk.rows.length;
                     for row[i] in AppState.disk.rows: DiskLine {
                         entry: row;
@@ -215,7 +272,7 @@ component Result {
                         clicked => { root.open(i); }
                     }
                 }
-                if AppState.disk.rows.length == 0: Text { text: @tr("There is nothing here."); color: Theme.text-muted; font-size: Theme.font-body; }
+                if AppState.disk.rows.length == 0: Text { text: AppState.disk.finding ? @tr("No file matches. Choose fewer conditions.") : @tr("There is nothing here."); color: Theme.text-muted; font-size: Theme.font-body; }
             }
         }
     }

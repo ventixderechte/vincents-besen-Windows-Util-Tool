@@ -4,6 +4,15 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Language: de\n"
 
+msgid "12 months"
+msgstr "12 Monaten"
+
+msgid "3 months"
+msgstr "3 Monaten"
+
+msgid "6 months"
+msgstr "6 Monaten"
+
 msgid "A folder is only shown if no installed program has a similar name, nothing in it has changed for half a year and it contains no program files."
 msgstr "Gezeigt wird ein Ordner nur, wenn kein installiertes Programm ähnlich heißt, sich seit einem halben Jahr nichts darin geändert hat und keine Programmdateien darin liegen."
 
@@ -12,6 +21,9 @@ msgstr "Über"
 
 msgid "Add folder …"
 msgstr "Ordner hinzufügen …"
+
+msgid "All"
+msgstr "Alle"
 
 msgid "All data stays on this computer."
 msgstr "Alle Daten bleiben auf diesem Computer."
@@ -25,11 +37,17 @@ msgstr "Neu analysieren"
 msgid "Analyze {}"
 msgstr "{} analysieren"
 
+msgid "Any time"
+msgstr "Egal"
+
 msgid "Applies from the next start of the app."
 msgstr "Gilt ab dem nächsten Start der App."
 
 msgid "Apps from the Microsoft Store. Windows does not reveal them to other programs, you see them in the Windows settings."
 msgstr "Apps aus dem Microsoft Store. Windows verrät sie anderen Programmen nicht, du siehst sie in den Windows-Einstellungen."
+
+msgid "Archives"
+msgstr "Archive"
 
 msgid "Areas"
 msgstr "Bereiche"
@@ -88,6 +106,9 @@ msgstr "Details"
 msgid "Disk usage"
 msgstr "Speicheranalyse"
 
+msgid "Documents"
+msgstr "Dokumente"
+
 msgid "Drives"
 msgstr "Laufwerke"
 
@@ -97,8 +118,17 @@ msgstr "Duplikate"
 msgid "Entries found"
 msgstr "Gefundene Einträge"
 
+msgid "File type"
+msgstr "Dateityp"
+
+msgid "Files"
+msgstr "Dateien"
+
 msgid "Files below 100 KB, program files and the usual folders of Windows, programs and games are left out."
 msgstr "Dateien unter 100 KB, Programmdateien und die üblichen Ordner von Windows, Programmen und Spielen bleiben außen vor."
+
+msgid "Find files"
+msgstr "Dateien finden"
 
 msgid "Finds photos, videos, music, documents and archives with exactly the same content. You decide which copies go to the recycle bin."
 msgstr "Findet Fotos, Videos, Musik, Dokumente und Archive mit genau gleichem Inhalt. Du entscheidest, welche Kopien in den Papierkorb kommen."
@@ -123,9 +153,6 @@ msgstr "Datenmüll"
 
 msgid "Language"
 msgstr "Sprache"
-
-msgid "Largest files"
-msgstr "Größte Dateien"
 
 msgid "Last cleanup"
 msgstr "Letzte Reinigung"
@@ -160,11 +187,20 @@ msgstr "In den Papierkorb verschieben"
 msgid "Move to the recycle bin?"
 msgstr "In den Papierkorb verschieben?"
 
+msgid "Music"
+msgstr "Musik"
+
 msgid "No drive was found."
 msgstr "Es wurde kein Laufwerk gefunden."
 
+msgid "No file matches. Choose fewer conditions."
+msgstr "Keine Datei passt. Wähle weniger Bedingungen."
+
 msgid "No local drive could be read. See the log for details."
 msgstr "Es konnte kein lokales Laufwerk gelesen werden. Details stehen im Protokoll."
+
+msgid "Not changed for"
+msgstr "Unverändert seit"
 
 msgid "Not cleared are pinned entries, the lists of single programs shown by a right click in the taskbar, and lists that programs keep themselves."
 msgstr "Nicht geleert werden angeheftete Einträge, die Listen einzelner Programme beim Rechtsklick in der Taskleiste und eigene Listen von Programmen."
@@ -190,6 +226,9 @@ msgstr "Übersicht"
 msgid "Partly selected"
 msgstr "Teilweise ausgewählt"
 
+msgid "Pictures"
+msgstr "Bilder"
+
 msgid "Possibly left behind"
 msgstr "Vielleicht übrig geblieben"
 
@@ -198,6 +237,9 @@ msgstr "Privatsphäre"
 
 msgid "Processor"
 msgstr "Prozessor"
+
+msgid "Programs"
+msgstr "Programme"
 
 msgid "Reading drives …"
 msgstr "Laufwerke werden gelesen …"
@@ -256,6 +298,9 @@ msgstr "Zeigt, was mit Windows startet und von wem es stammt. Diese Seite änder
 msgid "Shows which folders and files take up the space. This page changes and deletes nothing."
 msgstr "Zeigt, welche Ordner und Dateien den Platz belegen. Diese Seite ändert und löscht nichts."
 
+msgid "Size from"
+msgstr "Größe ab"
+
 msgid "Slint, used under the GNU GPL version 3"
 msgstr "Slint, genutzt unter der GNU GPL Version 3"
 
@@ -294,6 +339,9 @@ msgstr "Belegt auf {}"
 
 msgid "User interface"
 msgstr "Oberfläche"
+
+msgid "Videos"
+msgstr "Videos"
 
 msgid "Where should it search?"
 msgstr "Wo soll gesucht werden?"

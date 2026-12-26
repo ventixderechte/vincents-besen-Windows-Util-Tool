@@ -2,7 +2,7 @@
 
 [English version](ROADMAP.md)
 
-Ideen für die nächsten Versionen. Termine gibt es nicht, weil das ein Hobbyprojekt ist, und die Reihenfolge kann sich ändern. Was abgehakt ist, kann die App schon.
+Ideen für die nächsten Versionen. Termine gibt es nicht, weil das ein Hobbyprojekt ist, und die Reihenfolge kann sich ändern. Was abgehakt ist, ist fertig. Das Neueste steht zuerst im Quellcode und kommt mit dem nächsten Release.
 
 Was so bleibt: Eine Suche sieht nur nach, du entscheidest, was weg kann, und ohne deine Bestätigung wird nichts gelöscht.
 
@@ -10,11 +10,11 @@ Was so bleibt: Eine Suche sieht nur nach, du entscheidest, was weg kann, und ohn
 
 - [x] Kacheldarstellung (Treemap) mit Unterordnern zum Öffnen
 - [x] Liste der größten Dateien
+- [x] Nach Dateityp filtern: Videos, Bilder, Musik, Archive, Programme, Dokumente
+- [x] Nach letzter Änderung filtern: seit 3, 6 oder 12 Monaten unverändert
+- [x] Nach Mindestgröße filtern
+- [x] Filter kombinieren, zum Beispiel über 1 GB und seit sechs Monaten unverändert
 - [x] Datei oder Ordner im Explorer zeigen
-- [ ] Nach Dateityp filtern: Videos, Bilder, Archive, Programme, Dokumente
-- [ ] Nach letzter Änderung filtern, zum Beispiel seit 3, 6 oder 12 Monaten unverändert
-- [ ] Nach Mindestgröße filtern
-- [ ] Filter kombinieren, zum Beispiel über 1 GB und seit sechs Monaten unverändert
 - [ ] Mehrere Laufwerke auf einmal analysieren
 - [ ] Übersichtlichere Kacheln und genaue Aufschlüsselung nach Unterordnern
 - [ ] Rechtsklick-Menü für Dateien und Ordner

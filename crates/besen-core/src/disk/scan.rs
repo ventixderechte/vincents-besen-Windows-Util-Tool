@@ -33,6 +33,7 @@ struct FileRecord {
     /// Identifies the file within the volume. Zero if the file system has no such number.
     id: u64,
     bytes: u64,
+    modified: i64,
     folder: u32,
     /// Only for large files.
     name: Option<Box<OsStr>>,
@@ -188,6 +189,7 @@ fn list(
             files.push(FileRecord {
                 id: entry.id,
                 bytes: entry.allocated,
+                modified: entry.modified,
                 folder: index,
                 name: (entry.allocated >= LARGE_FILE).then(|| entry.name.into()),
             });
@@ -227,6 +229,7 @@ fn finish(folders: Vec<Folder>, mut files: Vec<FileRecord>, hard_links: bool) ->
             Some(name) => folder.files.push(LargeFile {
                 name,
                 bytes: file.bytes,
+                modified: file.modified,
             }),
             None => folder.small.add(sum),
         }
@@ -255,6 +258,7 @@ fn merge_links(tree: &Tree, mut files: Vec<FileRecord>) -> Vec<FileRecord> {
         };
         // Windows updates only the listing of the name that was used for writing.
         let bytes = last.bytes.max(file.bytes);
+        let modified = last.modified.max(file.modified);
         let order = depth(&file)
             .cmp(&depth(last))
             .then_with(|| place(&file).cmp(&place(last)))
@@ -263,13 +267,14 @@ fn merge_links(tree: &Tree, mut files: Vec<FileRecord>) -> Vec<FileRecord> {
             *last = file;
         }
         last.bytes = bytes;
+        last.modified = modified;
     }
     unique
 }
 
 #[cfg(test)]
 mod tests {
-    use super::super::{FolderId, Kind};
+    use super::super::{Filter, FolderId, Kind};
     use super::*;
     use std::{fs, process::Command};
     use tempfile::TempDir;
@@ -328,10 +333,10 @@ mod tests {
         assert_eq!(tree.path(x), dir.path().join("a").join("x"));
         assert_eq!(tree.parent(x), Some(child(&tree, root, "a")));
         assert_eq!(tree.parent(root), None);
-        let largest = tree.largest_files(2);
-        assert_eq!(largest.len(), 2);
+        let found = tree.find(&Filter::default(), 2);
+        assert_eq!(found.total.files, 3);
         assert_eq!(
-            (largest[0].1, largest[1].1),
+            (found.files[0].name, found.files[1].name),
             ("c.bin".as_ref(), "big.bin".as_ref())
         );
     }
@@ -370,6 +375,27 @@ mod tests {
         }
         let without = analyze(dir.path(), false, 2, &ScanControl::default());
         assert_eq!(without.unwrap().unwrap().total(Tree::ROOT).files, 2);
+    }
+
+    #[test]
+    fn the_date_of_the_last_change_is_kept() {
+        let dir = TempDir::new().unwrap();
+        file(&dir, "old.bin", MB);
+        let old = std::time::SystemTime::now() - std::time::Duration::from_secs(200 * 86_400);
+        let path = dir.path().join("old.bin");
+        let handle = fs::File::options().write(true).open(path).unwrap();
+        handle.set_modified(old).unwrap();
+        drop(handle);
+        file(&dir, "new.bin", MB);
+        let tree = tree(&dir);
+        let count = |days| {
+            let filter = Filter {
+                unchanged_days: Some(days),
+                ..Filter::default()
+            };
+            tree.find(&filter, 9).total.files
+        };
+        assert_eq!((count(184), count(366)), (1, 0));
     }
 
     #[test]

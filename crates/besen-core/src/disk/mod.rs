@@ -2,9 +2,11 @@
 //!
 //! Sizes are the space occupied on disk. A file with several names (hard links) counts once.
 
+mod find;
 mod scan;
 pub mod treemap;
 
+pub use find::{FileType, Filter, FoundFile, Matches};
 pub use scan::{analyze, default_threads};
 
 use std::{
@@ -45,6 +47,8 @@ impl Sum {
 struct LargeFile {
     name: Box<OsStr>,
     bytes: u64,
+    /// Windows FILETIME value, zero if unknown.
+    modified: i64,
 }
 
 #[derive(Debug)]
@@ -187,19 +191,5 @@ impl Tree {
             parts.push(rest);
         }
         parts
-    }
-
-    /// The largest files of the whole drive with the folder they are in.
-    pub fn largest_files(&self, limit: usize) -> Vec<(FolderId, &OsStr, u64)> {
-        let mut files: Vec<_> = (0u32..)
-            .zip(&self.folders)
-            .flat_map(|(i, folder)| {
-                let files = folder.files.iter();
-                files.map(move |file| (FolderId(i), &*file.name, file.bytes))
-            })
-            .collect();
-        files.sort_by(|a, b| b.2.cmp(&a.2).then_with(|| a.1.cmp(b.1)));
-        files.truncate(limit);
-        files
     }
 }

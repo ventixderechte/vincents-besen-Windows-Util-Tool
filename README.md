@@ -46,7 +46,7 @@ The setup is built by GitHub from the source code you see here. Its checksum is 
 | **Overview** | See how full your drives are | No |
 | **Junk files** | Find temporary files, crash dumps, graphics caches and the recycle bin | Yes, what you select |
 | **Browsers** | Clear the caches of Chrome, Edge, Firefox, Brave, Opera and Vivaldi, separately for each profile | Yes, what you select |
-| **Disk usage** | See which folders and files take up the space | No |
+| **Disk usage** | See which folders and files take up the space, and find files by type, age and size | No |
 | **Duplicates** | Find photos, videos, music, documents and archives with identical content | Only to the recycle bin |
 | **Leftovers** | Find folders that removed programs may have left behind | No |
 | **Startup** | See what starts with Windows and who signed it | No |
