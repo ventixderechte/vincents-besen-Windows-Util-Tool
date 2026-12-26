@@ -5,6 +5,9 @@
 //! no documented way to other programs.
 
 pub(crate) mod command;
+mod judge;
+
+pub use judge::Concern;
 
 use crate::{
     Result,
@@ -51,8 +54,15 @@ pub struct Entry {
     pub program: Option<PathBuf>,
     /// Of the program. `None` if the program is not known.
     pub signature: Option<Signature>,
-    /// The program belongs to Windows and only runs something else.
+    /// The program, or a further one of a task, belongs to Windows and only runs something else.
     pub runs_another: bool,
+    /// Command lines with all arguments. Only tasks can have several. Never log them, they may
+    /// contain access data.
+    pub commands: Vec<String>,
+    /// Where the task scheduler shows the task.
+    pub folder: Option<String>,
+    /// Reasons to look closer, of all programs.
+    pub concerns: Vec<Concern>,
 }
 
 #[derive(Debug, Default)]
@@ -71,6 +81,13 @@ struct Raw {
     all_users: bool,
     state: State,
     command: Option<String>,
+    /// Further commands of the same task.
+    more: Vec<String>,
+    folder: Option<String>,
+}
+
+fn exists(path: &Path) -> bool {
+    win::drives::is_local(path) && path.is_file()
 }
 
 /// Reads all places and checks the signatures. Takes a while, so call it from a worker thread.
@@ -92,6 +109,8 @@ pub fn collect() -> Found {
                 source,
                 all_users,
                 command,
+                more: vec![],
+                folder: None,
             })),
             Err(error) => {
                 tracing::warn!(%error, "startup entries in the registry not readable");
@@ -109,7 +128,9 @@ pub fn collect() -> Found {
                         .map_or(name.clone(), |stem| stem.to_string_lossy().into_owned()),
                     source: Source::Folder,
                     all_users,
-                    command: target.map(|target| format!("\"{target}\"")),
+                    command: target,
+                    more: vec![],
+                    folder: None,
                 }
             })),
             Err(error) => {
@@ -126,12 +147,19 @@ pub fn collect() -> Found {
                     found.windows_tasks += 1;
                     continue;
                 }
+                let mut commands = task.programs.iter().map(|(program, arguments)| {
+                    let program = win::autostart::expand(program.trim().trim_matches('"'));
+                    let arguments = win::autostart::expand(arguments);
+                    format!("\"{program}\" {arguments}").trim_end().to_owned()
+                });
                 raw.push(Raw {
                     name: task.name,
                     source: Source::Task,
                     all_users: false,
                     state: if task.enabled { State::On } else { State::Off },
-                    command: task.program.map(|p| win::autostart::expand(&p)),
+                    command: commands.next(),
+                    more: commands.collect(),
+                    folder: Some(task_folder(&task.path).to_owned()),
                 });
             }
         }
@@ -141,28 +169,38 @@ pub fn collect() -> Found {
         }
     }
     let folders = system_folders();
+    let temporary = temporary_folders();
     let mut checked = HashMap::new();
+    let mut signature = |path: &Path| {
+        let known = checked.entry(path.to_owned());
+        known.or_insert_with(|| win::signature::check(path)).clone()
+    };
     found.entries = raw
         .into_iter()
         .map(|raw| {
-            let exists = |path: &Path| win::drives::is_local(path) && path.is_file();
-            let program = raw
-                .command
-                .and_then(|command| command::program(&command, &folders, &exists));
-            let signature = program.as_ref().map(|path| {
-                checked
-                    .entry(path.clone())
-                    .or_insert_with(|| win::signature::check(path))
-                    .clone()
-            });
+            let commands: Vec<String> = raw.command.into_iter().chain(raw.more).collect();
+            let program = |command: &String| command::program(command, &folders, &exists);
+            let first = commands.first().and_then(program);
+            let programs: Vec<_> = commands.iter().map(program).collect();
+            let mut concerns = vec![];
+            for (command, program) in commands.iter().zip(&programs) {
+                if let Some(path) = program {
+                    concerns.extend(judge::concerns(path, &signature(path), command, &temporary));
+                }
+            }
+            concerns.sort();
+            concerns.dedup();
             Entry {
                 name: raw.name,
                 source: raw.source,
                 all_users: raw.all_users,
                 state: raw.state,
-                runs_another: program.as_deref().is_some_and(command::is_host),
-                program,
-                signature,
+                folder: raw.folder,
+                signature: first.as_deref().map(&mut signature),
+                program: first,
+                runs_another: programs.iter().flatten().any(|path| command::is_host(path)),
+                commands,
+                concerns,
             }
         })
         .collect();
@@ -170,6 +208,25 @@ pub fn collect() -> Found {
         .entries
         .sort_by_cached_key(|entry| (entry.state, entry.name.to_lowercase()));
     found
+}
+
+/// Path of a task without its name.
+fn task_folder(path: &str) -> &str {
+    match path.rfind('\\') {
+        Some(end) if end > 0 => &path[..end],
+        _ => "\\",
+    }
+}
+
+fn temporary_folders() -> Vec<PathBuf> {
+    let known = [
+        &win::shell::FOLDERID_LocalAppData,
+        &win::shell::FOLDERID_Windows,
+    ];
+    let folders = known
+        .into_iter()
+        .filter_map(|id| win::shell::known_folder(id).ok());
+    folders.map(|folder| folder.join("Temp")).collect()
 }
 
 pub(crate) fn system_folders() -> Vec<PathBuf> {
@@ -214,6 +271,13 @@ mod tests {
         assert_eq!([note(0), note(1), note(7)], [State::Unknown; 3]);
         assert_eq!(state(Some(&[])), State::Unknown);
         assert_eq!(state(Some(&[2])), State::Unknown);
+    }
+
+    #[test]
+    fn the_folder_of_a_task() {
+        assert_eq!(task_folder(r"\App"), r"\");
+        assert_eq!(task_folder(r"\Maker\Sub\App"), r"\Maker\Sub");
+        assert_eq!(task_folder(""), r"\");
     }
 
     /// Reads the startup entries of this computer without changing anything.

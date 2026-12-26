@@ -35,12 +35,12 @@ Was so bleibt: Eine Suche sieht nur nach, du entscheidest, was weg kann, und ohn
 - [x] Herausgeber und Signatur anzeigen
 - [x] Ausgeschaltete Einträge anzeigen
 - [x] Autostart-Seite der Windows-Einstellungen öffnen
-- [ ] Vollständigen Startbefehl mit Argumenten anzeigen
-- [ ] Nach Herkunft gruppieren: Registry, Autostart-Ordner, geplante Aufgaben und andere
-- [ ] Aufgabenplanung für Einträge öffnen, die dorthin gehören
-- [ ] Unbekannte, nicht signierte und wirklich verdächtige Programme unterscheiden. Eine fehlende Signatur allein ist kein Risiko
-- [ ] Messen, wie lange Programme zum Starten brauchen, falls Windows eine verlässliche Messung zulässt
-- [ ] Einträge ein- und ausschalten, falls es dafür einen sicheren, von Windows unterstützten Weg gibt
+- [x] Vollständigen Startbefehl mit Argumenten anzeigen
+- [x] Nach Herkunft gruppieren: Registry, Autostart-Ordner, geplante Aufgaben und einmalige Starts
+- [x] Aufgabenplanung für Einträge öffnen, die dorthin gehören
+- [x] Unbekannte, nicht signierte und wirklich verdächtige Programme unterscheiden. Eine fehlende Signatur allein ist kein Risiko
+
+Vorerst nicht geplant, weil wir keinen von Microsoft dokumentierten Weg gefunden haben: messen, wie lange Programme zum Starten brauchen, und Einträge in der App ein- und ausschalten. Dafür öffnet die Seite die Windows-Einstellungen.
 
 ## Übersicht und Bedienung
 

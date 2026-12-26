@@ -19,15 +19,18 @@ component EntryLine inherits Rectangle {
             horizontal-stretch: 1;
             spacing: 2px;
             accessible-role: list-item;
-            accessible-label: root.entry.name + ", " + root.entry.state + ", " + root.entry.publisher + ", " + root.entry.origin + ", " + root.entry.program;
+            accessible-label: root.entry.name + ", " + root.entry.state + ", " + (root.entry.concern == "" ? "" : root.entry.concern + ", ") + root.entry.publisher + ", " + root.entry.origin + ", " + root.entry.program;
             HorizontalLayout {
                 spacing: Theme.space-l;
                 Text { text: root.entry.name; color: root.entry.on ? Theme.text : Theme.text-muted; font-size: Theme.font-body; font-weight: 600; overflow: elide; horizontal-stretch: 1; accessible-role: none; }
                 Text { text: root.entry.state; color: root.entry.on ? Theme.text : Theme.text-muted; font-size: Theme.font-small; vertical-alignment: center; accessible-role: none; }
             }
-            Text { text: root.entry.publisher; color: root.entry.suspicious ? Theme.warning : Theme.text; font-size: Theme.font-small; wrap: word-wrap; accessible-role: none; }
-            if root.open: Text { text: root.entry.origin; color: Theme.text-muted; font-size: Theme.font-small; overflow: elide; accessible-role: none; }
+            if root.entry.concern != "": Text { text: root.entry.concern; color: Theme.warning; font-size: Theme.font-small; font-weight: 600; wrap: word-wrap; accessible-role: none; }
+            Text { text: root.entry.publisher; color: Theme.text; font-size: Theme.font-small; wrap: word-wrap; accessible-role: none; }
+            if root.open: Text { text: root.entry.origin; color: Theme.text-muted; font-size: Theme.font-small; wrap: word-wrap; accessible-role: none; }
             if root.open: Text { text: root.entry.program; color: Theme.text-muted; font-size: Theme.font-small; wrap: char-wrap; accessible-role: none; }
+            if root.open && root.entry.command != "": Text { text: @tr("Command:"); color: Theme.text; font-size: Theme.font-small; accessible-role: none; }
+            if root.open && root.entry.command != "": Text { text: root.entry.command; color: Theme.text-muted; font-size: Theme.font-small; wrap: char-wrap; accessible-role: text; accessible-label: @tr("Command:") + " " + root.entry.command; }
         }
         VerticalLayout {
             width: 110px;
@@ -64,15 +67,20 @@ export component StartupPage inherits PageFrame {
         Text { text: @tr("Reading entries and checking signatures …"); color: Theme.text; font-size: Theme.font-body; }
     }
     if AppState.startup.problem != "": Notice { text: AppState.startup.problem; }
-    if AppState.startup.summary != "": Card {
-        title: AppState.startup.summary;
-        if AppState.startup.rows.length > 0: VerticalLayout {
+    if AppState.startup.summary != "": Text { text: AppState.startup.summary; color: Theme.text; font-size: Theme.font-body; wrap: word-wrap; }
+    for group[g] in AppState.startup.groups: Card {
+        title: group.title;
+        if group.tasks: HorizontalLayout {
+            alignment: start;
+            Button { text: @tr("Open Task Scheduler"); clicked => { AppState.open-task-scheduler(); } focused => { root.reveal(self.absolute-position.y, self.height); } }
+        }
+        VerticalLayout {
             accessible-role: list;
-            accessible-label: @tr("Startup entries");
-            for row[i] in AppState.startup.rows: EntryLine {
+            accessible-label: group.title;
+            for row[i] in group.rows: EntryLine {
                 entry: row;
                 first: i == 0;
-                show => { AppState.show-startup(i); }
+                show => { AppState.show-startup(g, i); }
                 focused => { root.reveal(self.absolute-position.y, self.height); }
             }
         }

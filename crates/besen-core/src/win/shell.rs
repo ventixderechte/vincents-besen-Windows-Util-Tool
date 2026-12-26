@@ -173,8 +173,21 @@ pub fn open_startup_settings() -> Result<()> {
 /// # Errors
 /// Fails if the shell refuses or the user declines.
 pub fn open_service_manager() -> Result<()> {
+    open_console("services.msc")
+}
+
+/// Opens the task scheduler that comes with Windows. Windows may ask for permission first. Call it
+/// from a worker thread.
+///
+/// # Errors
+/// Fails if the shell refuses or the user declines.
+pub fn open_task_scheduler() -> Result<()> {
+    open_console("taskschd.msc")
+}
+
+fn open_console(name: &str) -> Result<()> {
     let folder = super::elevate::system_folder()?;
-    let list = format!("\"{}\"", folder.join("services.msc").display());
+    let list = format!("\"{}\"", folder.join(name).display());
     run(
         &HSTRING::from(folder.join("mmc.exe").as_path()),
         &HSTRING::from(list),

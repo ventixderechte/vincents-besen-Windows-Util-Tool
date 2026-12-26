@@ -35,12 +35,12 @@ What stays the same: a search only looks, you decide what goes, and nothing is d
 - [x] Show publisher and signature
 - [x] Show entries that are turned off
 - [x] Open the startup page of the Windows settings
-- [ ] Show the full command with its arguments
-- [ ] Group by source: registry, startup folder, scheduled tasks and others
-- [ ] Open the Task Scheduler for entries that belong there
-- [ ] Tell unknown, unsigned and really suspicious programs apart. A missing signature alone is no risk
-- [ ] Measure how long programs take to start, if Windows allows a reliable measurement
-- [ ] Turn entries on and off, if there is a safe way that Windows supports
+- [x] Show the full command with its arguments
+- [x] Group by source: registry, startup folders, scheduled tasks and entries that start only once
+- [x] Open the Task Scheduler for entries that belong there
+- [x] Tell unknown, unsigned and really suspicious programs apart. A missing signature alone is no risk
+
+Not planned for now, because we found no way that Microsoft documents: measuring how long programs take to start, and turning entries on and off in the app. The page opens the Windows settings for that.
 
 ## Overview and general use
 

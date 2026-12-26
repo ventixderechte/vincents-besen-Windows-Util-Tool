@@ -4,7 +4,7 @@ use std::path::{Component, Path, PathBuf};
 
 /// Programs that belong to Windows and only run something else, given in their arguments. Their
 /// signature says nothing about that.
-const HOSTS: [&str; 11] = [
+const HOSTS: [&str; 12] = [
     "cmd",
     "conhost",
     "cscript",
@@ -13,6 +13,7 @@ const HOSTS: [&str; 11] = [
     "mshta",
     "msiexec",
     "powershell",
+    "pwsh",
     "regsvr32",
     "rundll32",
     "wscript",

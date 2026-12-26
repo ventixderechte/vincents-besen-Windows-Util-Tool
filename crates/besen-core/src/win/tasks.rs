@@ -23,8 +23,9 @@ pub struct Task {
     /// Folder and name.
     pub path: String,
     pub enabled: bool,
-    /// The program, possibly with environment variables. Some tasks run a component instead.
-    pub program: Option<String>,
+    /// Programs with their arguments, possibly with environment variables. Some tasks run a
+    /// component instead.
+    pub programs: Vec<(String, String)>,
 }
 
 #[derive(Debug, Default)]
@@ -112,20 +113,20 @@ fn read_task(task: &IRegisteredTask) -> windows::core::Result<Option<Task>> {
         }
         let actions = definition.Actions()?;
         actions.Count(&mut count)?;
-        let mut program = None;
+        let mut programs = vec![];
         for i in 1..=count {
             if let Ok(action) = actions.get_Item(i)?.cast::<IExecAction>() {
-                let mut path = BSTR::new();
+                let (mut path, mut arguments) = (BSTR::new(), BSTR::new());
                 action.Path(&mut path)?;
-                program = Some(text(&path));
-                break;
+                action.Arguments(&mut arguments)?;
+                programs.push((text(&path), text(&arguments)));
             }
         }
         Ok(Some(Task {
             name: text(&task.Name()?),
             path: text(&task.Path()?),
             enabled: task.Enabled()?.as_bool(),
-            program,
+            programs,
         }))
     }
 }

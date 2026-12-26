@@ -19,6 +19,9 @@ use windows_registry::{CURRENT_USER, Key, LOCAL_MACHINE, Type};
 /// Not documented. The task manager keeps here what the user turned off. It is only read.
 const APPROVED: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved";
 
+/// Windows allows no longer command line.
+const LONGEST: usize = 1 << 15;
+
 fn hive(all_users: bool) -> &'static Key {
     if all_users {
         LOCAL_MACHINE
@@ -56,7 +59,8 @@ pub fn approval(all_users: bool, kind: &str, name: &str) -> Option<Vec<u8>> {
     Some(value.to_vec())
 }
 
-/// Files in the startup folder and what they start. The target of a link is read, not searched.
+/// Files in the startup folder and what they start, as a command line. The target of a link is read,
+/// not searched.
 ///
 /// # Errors
 /// Fails if the folder exists but cannot be read.
@@ -85,33 +89,38 @@ pub fn folder(all_users: bool) -> Result<Vec<(String, Option<String>)>> {
             link_target(&path)
                 .inspect_err(|error| tracing::debug!(%error, "link not readable"))
                 .ok()
-                .filter(|target| !target.is_empty())
+                .filter(|(target, _)| !target.is_empty())
+                .map(|(target, arguments)| {
+                    format!("\"{target}\" {arguments}").trim_end().to_owned()
+                })
         } else {
-            Some(path.to_string_lossy().into_owned())
+            Some(format!("\"{}\"", path.to_string_lossy()))
         };
         files.push((name, target));
     }
     Ok(files)
 }
 
-/// COM must be initialized.
-fn link_target(path: &Path) -> Result<String> {
+/// The program and its arguments. COM must be initialized.
+fn link_target(path: &Path) -> Result<(String, String)> {
     let name = HSTRING::from(path.as_os_str());
     let mut target = [0u16; 1024];
-    // SAFETY: COM is initialized by the caller. All arguments are live and the buffer is passed
-    // with its real length. `Resolve`, which would search for the target, is not called.
+    let mut arguments = vec![0u16; LONGEST];
+    // SAFETY: COM is initialized by the caller. All arguments are live and the buffers are passed
+    // with their real length. `Resolve`, which would search for the target, is not called.
     unsafe {
         let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
         link.cast::<IPersistFile>()?.Load(&name, STGM_READ)?;
         link.GetPath(&mut target, std::ptr::null_mut(), SLGP_RAWPATH.0 as u32)?;
+        link.GetArguments(&mut arguments)?;
     }
-    Ok(expand(&from_wide(&target)))
+    Ok((expand(&from_wide(&target)), expand(&from_wide(&arguments))))
 }
 
 /// Replaces variables such as `%windir%`. Returns the text unchanged if that fails.
 pub fn expand(text: &str) -> String {
     let source = HSTRING::from(text);
-    let mut buffer = vec![0u16; 4096];
+    let mut buffer = vec![0u16; LONGEST];
     // SAFETY: the text is NUL-terminated and the buffer is passed with its real length.
     let length = unsafe { ExpandEnvironmentStringsW(&source, Some(&mut buffer)) } as usize;
     if length == 0 || length > buffer.len() {
@@ -144,15 +153,19 @@ mod tests {
     fn reads_the_target_of_a_link() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("a.lnk");
+        // Longer than the limit of the window in Explorer.
+        let arguments = format!("-x {}", "y".repeat(5000));
         let _com = Com::new().unwrap();
         // SAFETY: COM is initialized and all arguments are live.
         unsafe {
             let link: IShellLinkW =
                 CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER).unwrap();
             link.SetPath(&HSTRING::from(r"C:\gone\Müll.exe")).unwrap();
+            link.SetArguments(&HSTRING::from(&arguments)).unwrap();
             let file = link.cast::<IPersistFile>().unwrap();
             file.Save(&HSTRING::from(path.as_os_str()), true).unwrap();
         }
-        assert_eq!(link_target(&path).unwrap(), r"C:\gone\Müll.exe");
+        let expected = (r"C:\gone\Müll.exe".to_owned(), arguments);
+        assert_eq!(link_target(&path).unwrap(), expected);
     }
 }

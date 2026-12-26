@@ -201,10 +201,17 @@ export struct StartupRow {
     on: bool,
     origin: string,
     publisher: string,
-    // The user should take a closer look.
-    suspicious: bool,
+    // Why the user should take a closer look.
+    concern: string,
     program: string,
+    command: string,
     can-show: bool,
+}
+
+export struct StartupGroup {
+    title: string,
+    tasks: bool,
+    rows: [StartupRow],
 }
 
 export struct StartupView {
@@ -213,7 +220,7 @@ export struct StartupView {
     // What could not be read.
     problem: string,
     windows-tasks: string,
-    rows: [StartupRow],
+    groups: [StartupGroup],
 }
 
 // A folder that a removed program may have left behind.
@@ -401,7 +408,8 @@ export global AppState {
 
     in property <StartupView> startup: { state: LoadState.ready };
     callback load-startup();
-    callback show-startup(int);
+    callback show-startup(/* group */ int, /* row */ int);
+    callback open-task-scheduler();
     callback open-startup-settings();
 
     in property <LeftoverView> leftovers: { state: LoadState.ready };

@@ -91,6 +91,9 @@ msgstr "Leeren …"
 msgid "Clears what Windows records about recently opened files. This hardly frees any space."
 msgstr "Leert, was Windows über zuletzt geöffnete Dateien festhält. Speicherplatz bringt das kaum."
 
+msgid "Command:"
+msgstr "Befehl:"
+
 msgid "Comparing folders with the installed programs …"
 msgstr "Ordner werden mit den installierten Programmen verglichen …"
 
@@ -238,6 +241,9 @@ msgstr "Gelöscht wird nur, was du auswählst und bestätigst."
 msgid "Open"
 msgstr "Öffnen"
 
+msgid "Open Task Scheduler"
+msgstr "Aufgabenplanung öffnen"
+
 msgid "Open Windows settings"
 msgstr "Windows-Einstellungen öffnen"
 
@@ -336,9 +342,6 @@ msgstr "Slint, genutzt unter der GNU GPL Version 3"
 
 msgid "Startup"
 msgstr "Autostart"
-
-msgid "Startup entries"
-msgstr "Autostart-Einträge"
 
 msgid "Stays"
 msgstr "Bleibt"
