@@ -1,0 +1,61 @@
+# Roadmap
+
+[English version](ROADMAP.md)
+
+Ideen für die nächsten Versionen. Termine gibt es nicht, weil das ein Hobbyprojekt ist, und die Reihenfolge kann sich ändern. Was abgehakt ist, kann die App schon.
+
+Was so bleibt: Eine Suche sieht nur nach, du entscheidest, was weg kann, und ohne deine Bestätigung wird nichts gelöscht.
+
+## Speicheranalyse
+
+- [x] Kacheldarstellung (Treemap) mit Unterordnern zum Öffnen
+- [x] Liste der größten Dateien
+- [x] Datei oder Ordner im Explorer zeigen
+- [ ] Nach Dateityp filtern: Videos, Bilder, Archive, Programme, Dokumente
+- [ ] Nach letzter Änderung filtern, zum Beispiel seit 3, 6 oder 12 Monaten unverändert
+- [ ] Nach Mindestgröße filtern
+- [ ] Filter kombinieren, zum Beispiel über 1 GB und seit sechs Monaten unverändert
+- [ ] Mehrere Laufwerke auf einmal analysieren
+- [ ] Übersichtlichere Kacheln und genaue Aufschlüsselung nach Unterordnern
+- [ ] Rechtsklick-Menü für Dateien und Ordner
+
+## Duplikate
+
+- [x] Mindestens eine Kopie jeder Datei bleibt immer erhalten
+- [x] Gruppen, die am meisten Platz freigeben, stehen oben
+- [ ] Vorschau für Bilder
+- [ ] Alle Speicherorte einer Gruppe nebeneinander vergleichen
+- [ ] Vorschlagen, welche Kopien weg können. Du entscheidest und bestätigst weiterhin selbst
+- [ ] Wählen, ob die älteste oder die neueste Kopie bleibt
+- [ ] Deutlich kennzeichnen, welche Kopie bleibt
+- [ ] Nach Ordnern gruppieren
+- [ ] Dateityp, Änderungsdatum und vollständigen Pfad jeder Kopie zeigen
+
+## Autostart
+
+- [x] Herausgeber und Signatur anzeigen
+- [x] Ausgeschaltete Einträge anzeigen
+- [x] Autostart-Seite der Windows-Einstellungen öffnen
+- [ ] Vollständigen Startbefehl mit Argumenten anzeigen
+- [ ] Nach Herkunft gruppieren: Registry, Autostart-Ordner, geplante Aufgaben und andere
+- [ ] Aufgabenplanung für Einträge öffnen, die dorthin gehören
+- [ ] Unbekannte, nicht signierte und wirklich verdächtige Programme unterscheiden. Eine fehlende Signatur allein ist kein Risiko
+- [ ] Messen, wie lange Programme zum Starten brauchen, falls Windows eine verlässliche Messung zulässt
+- [ ] Einträge ein- und ausschalten, falls es dafür einen sicheren, von Windows unterstützten Weg gibt
+
+## Übersicht und Bedienung
+
+- [x] Belegter und freier Platz aller Laufwerke
+- [x] Laufende Suche abbrechen
+- [x] Letzte Reinigung anzeigen
+- [ ] Ein Schnellscan für alle Bereiche. Er sieht nur nach und löscht nie
+- [ ] Zusammenfassung der Ergebnisse: temporäre Dateien, Browser-Caches, Duplikate und andere große Posten
+- [ ] Ergebnisse einteilen in sicher entfernbar, bitte prüfen und möglicherweise persönlich
+- [ ] Vom Ergebnis direkt zur passenden Seite springen
+- [ ] Zeigen, wann die letzte Analyse lief und was sie gefunden hat
+- [ ] Verlauf aller Reinigungen mit Zeit, Bereichen, Dateianzahl und freigegebenem Platz
+- [ ] Überall dieselbe Fortschrittsanzeige: aktueller Schritt, geprüfte Dateien und echter Fortschritt, wo er sich bestimmen lässt
+- [ ] Dateien, Ordner und Dateiendungen dauerhaft ausschließen
+- [ ] Einfachere Erklärungen und dasselbe Design auf jeder Seite
+
+Hast du eine Idee oder einen Fehler gefunden? Schreib ein [Issue](https://github.com/ventixderechte/vincents-besen-Windows-Util-Tool/issues).

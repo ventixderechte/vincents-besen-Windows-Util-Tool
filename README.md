@@ -115,6 +115,10 @@ $env:BESEN_SANDBOX = "C:\some\empty\folder"
 cargo run
 ```
 
+## Roadmap
+
+What is planned next is in the [roadmap](ROADMAP.md).
+
 ## About this project
 
 This app was **made with [Claude](https://claude.com/claude-code)**, the AI by Anthropic: I described what I wanted and made the decisions, Claude wrote the code, the tests and the texts.

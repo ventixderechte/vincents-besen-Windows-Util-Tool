@@ -95,6 +95,10 @@ tools\Build-Setup.ps1        # baut das Setup, braucht Inno Setup 7
 tools\Install.cmd            # oder installiert ohne Setup, -Remove entfernt es wieder
 ```
 
+## Roadmap
+
+Was als Nächstes geplant ist, steht in der [Roadmap](ROADMAP.de.md).
+
 ## Über das Projekt
 
 Diese App wurde **mit [Claude](https://claude.com/claude-code) gemacht**, der KI von Anthropic: Ich habe beschrieben, was ich möchte, und die Entscheidungen getroffen. Code, Tests und Texte hat Claude geschrieben.
